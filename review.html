@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设计审版 - FashionOps</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+<div class="flex h-screen overflow-hidden">
+  <aside id="sidebar" class="w-56 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40 flex-shrink-0"></aside>
+  <div class="ml-56 flex-1 flex flex-col overflow-hidden">
+
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
+      <h1 class="text-xl font-bold text-gray-900">设计审版</h1>
+      <p id="subtitle" class="text-sm text-gray-500 mt-0.5"></p>
+    </header>
+
+    <!-- Tabs: 待审版 / 已审版 -->
+    <div class="bg-white border-b border-gray-200 px-6 flex-shrink-0">
+      <nav class="flex gap-0 -mb-px">
+        <button onclick="setTab('pending')" id="tab-btn-pending" class="px-5 py-3 text-sm font-medium border-b-2 border-indigo-600 text-indigo-700">待审版</button>
+        <button onclick="setTab('history')" id="tab-btn-history" class="px-5 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">审版历史</button>
+      </nav>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-6">
+      <div id="panel-pending"></div>
+      <div id="panel-history" class="hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 审版 -->
+<div id="modal-review" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      <div>
+        <h2 class="font-semibold text-gray-900">审版确认</h2>
+        <p id="review-order-label" class="text-xs text-gray-500 mt-0.5"></p>
+      </div>
+      <button onclick="closeModal('modal-review')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+
+    <!-- Sample info -->
+    <div id="review-sample-info" class="px-6 py-4 border-b border-gray-100 bg-gray-50"></div>
+
+    <div class="px-6 py-4 space-y-4">
+      <input type="hidden" id="review-order-id">
+
+      <!-- Decision buttons -->
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-2">审版决定 *</label>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="setDecision('approved')" id="btn-approved"
+            class="border border-gray-200 rounded-xl py-4 text-center transition-colors hover:border-green-400 hover:bg-green-50 group">
+            <div class="text-2xl mb-1">✅</div>
+            <div class="text-sm font-medium text-gray-700 group-hover:text-green-700">审版通过</div>
+            <div class="text-xs text-gray-400">样衣符合设计要求</div>
+          </button>
+          <button onclick="setDecision('revision')" id="btn-revision"
+            class="border border-gray-200 rounded-xl py-4 text-center transition-colors hover:border-amber-400 hover:bg-amber-50 group">
+            <div class="text-2xl mb-1">↩️</div>
+            <div class="text-sm font-medium text-gray-700 group-hover:text-amber-700">需要修版</div>
+            <div class="text-xs text-gray-400">需要调整后重新确认</div>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">审版意见 *</label>
+        <textarea id="review-comments" rows="4" placeholder="详细描述审版结果，如通过请说明整体评价；如需修版请列出具体修改意见…" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"></textarea>
+      </div>
+    </div>
+
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100">
+      <button onclick="closeModal('modal-review')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="submitReview()" id="submit-review-btn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">提交审版结果</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/app.js"></script>
+<script>
+let currentTab = 'pending';
+let selectedDecision = '';
+
+function pageInit() {
+  const user = DB.getCurrentUser();
+  document.getElementById('subtitle').textContent = `当前用户：${user.name}（${ROLE_LABELS[user.role]||''}）— 仅显示分配给您的审版任务`;
+  renderPending();
+}
+
+function setTab(tab) {
+  currentTab = tab;
+  document.getElementById('panel-pending').classList.toggle('hidden', tab !== 'pending');
+  document.getElementById('panel-history').classList.toggle('hidden', tab !== 'history');
+  document.getElementById('tab-btn-pending').className = `px-5 py-3 text-sm font-medium border-b-2 transition-colors ${tab==='pending'?'border-indigo-600 text-indigo-700':'border-transparent text-gray-500 hover:text-gray-700'}`;
+  document.getElementById('tab-btn-history').className = `px-5 py-3 text-sm font-medium border-b-2 transition-colors ${tab==='history'?'border-indigo-600 text-indigo-700':'border-transparent text-gray-500 hover:text-gray-700'}`;
+  if (tab === 'history') renderHistory();
+}
+
+function getPendingReviewNodes() {
+  const user = DB.getCurrentUser();
+  return DB.getPatternNodes().filter(n => n.nodeType === 'review' && n.assigneeId === user.id && n.status !== 'done');
+}
+
+function renderPending() {
+  const nodes = getPendingReviewNodes();
+  const el = document.getElementById('panel-pending');
+
+  if (!nodes.length) {
+    el.innerHTML = `<div class="text-center py-20 text-gray-400">
+      <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <p class="text-sm font-medium text-gray-500">暂无待审版任务</p>
+      <p class="text-xs mt-1">所有样衣审版任务均已处理完毕</p>
+    </div>`; return;
+  }
+
+  el.innerHTML = `<div class="space-y-4">${nodes.map(n => {
+    const order  = DB.getPatternOrderById(n.patternOrderId) || {};
+    const design = DB.getDesignById(order.designId) || {};
+    const designer = DB.getUserById(design.designerId);
+    const allNodes = DB.getNodesByOrder(n.patternOrderId);
+    const prevNodes = allNodes.filter(pn => pn.sortOrder < n.sortOrder);
+    const allPrevDone = prevNodes.every(pn => pn.status === 'done');
+    const fittingNode = allNodes.find(pn => pn.nodeType === 'fitting');
+    const fittingReports = fittingNode ? DB.getReportsByNode(fittingNode.id) : [];
+    const prevReviews = DB.getReviewsByOrder(n.patternOrderId);
+
+    return `
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <!-- Header -->
+      <div class="flex items-start justify-between mb-4">
+        <div class="flex items-start gap-4">
+          <div class="w-14 h-14 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-xl flex items-center justify-center flex-shrink-0">
+            <span class="text-2xl font-black text-indigo-300">${(design.category||'?')[0]}</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <h3 class="font-bold text-gray-900">${design.styleName||'—'}</h3>
+              <span class="text-xs font-mono text-gray-400">${design.styleNo||''}</span>
+              ${badge(ORDER_STATUS, order.status)}
+            </div>
+            <p class="text-sm text-gray-500 mb-1">${design.description||''}</p>
+            <div class="flex items-center gap-3 text-xs text-gray-400">
+              ${designer?`<span class="flex items-center gap-1">${avatar(designer,'xs')} ${designer.name}</span>`:''}
+              <span>版单：${order.orderNo||'—'}</span>
+              <span>季节：${design.season||'—'}</span>
+            </div>
+          </div>
+        </div>
+        <div class="text-right">
+          ${badge(NODE_STATUS, n.status)}
+          <p class="text-xs text-gray-400 mt-1">计划审版：${n.plannedDate||'—'}</p>
+        </div>
+      </div>
+
+      <!-- Pre-requisite status -->
+      <div class="mb-4 p-3 rounded-lg ${allPrevDone?'bg-green-50 border border-green-100':'bg-amber-50 border border-amber-100'}">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-xs font-medium ${allPrevDone?'text-green-700':'text-amber-700'}">${allPrevDone?'✓ 前序节点已全部完成，可以审版':'⚠ 部分前序节点尚未完成'}</span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          ${prevNodes.map(pn=>`<span class="text-xs px-2 py-0.5 rounded ${pn.status==='done'?'bg-green-100 text-green-700':'bg-gray-100 text-gray-500'}">${NODE_TYPES[pn.nodeType]||pn.nodeType} ${pn.status==='done'?'✓':''}</span>`).join('')}
+        </div>
+      </div>
+
+      <!-- Latest fitting report -->
+      ${fittingReports.length?`
+      <div class="mb-4 bg-gray-50 rounded-lg p-3">
+        <p class="text-xs font-medium text-gray-500 mb-1.5">打版汇报（最新）</p>
+        <p class="text-sm text-gray-700">${fittingReports[fittingReports.length-1].content}</p>
+        <p class="text-xs text-gray-400 mt-1">${fittingReports[fittingReports.length-1].createDate}</p>
+      </div>`:''}
+
+      <!-- Previous review history -->
+      ${prevReviews.length?`
+      <div class="mb-4">
+        <p class="text-xs font-medium text-gray-500 mb-2">历史审版记录（${prevReviews.length}次）</p>
+        ${prevReviews.map(r=>`<div class="flex items-start gap-2 text-xs text-gray-600 py-1.5 border-b border-gray-50 last:border-0">
+          <span class="${r.result==='approved'?'text-green-600':'text-amber-600'} font-medium flex-shrink-0">${r.result==='approved'?'通过':'修版'}</span>
+          <span class="flex-1">${r.comments}</span>
+          <span class="text-gray-400 flex-shrink-0">${r.createDate}</span>
+        </div>`).join('')}
+      </div>`:''}
+
+      <!-- Action -->
+      <div class="flex items-center justify-between pt-3 border-t border-gray-100">
+        <a href="pattern-assign.html?orderId=${order.id}" class="text-sm text-indigo-600 hover:text-indigo-800">查看完整版单详情</a>
+        <button onclick="openReviewModal('${n.patternOrderId}','${design.styleName||''}','${order.orderNo||''}')"
+          class="${allPrevDone?'bg-indigo-600 hover:bg-indigo-700 text-white':'bg-gray-100 text-gray-400 cursor-not-allowed'} text-sm font-medium px-5 py-2 rounded-lg transition-colors"
+          ${allPrevDone?'':'disabled'}>
+          ${allPrevDone?'开始审版':'前序节点未完成'}
+        </button>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderHistory() {
+  const user = DB.getCurrentUser();
+  const myReviews = DB.getReviewRecords().filter(r => r.reviewerId === user.id);
+  const el = document.getElementById('panel-history');
+
+  if (!myReviews.length) {
+    el.innerHTML = `<div class="text-center py-20 text-gray-400"><p class="text-sm">暂无审版历史</p></div>`; return;
+  }
+
+  el.innerHTML = `<div class="space-y-3">${myReviews.map(r => {
+    const order  = DB.getPatternOrderById(r.patternOrderId) || {};
+    const design = DB.getDesignById(order.designId) || {};
+    return `
+    <div class="bg-white rounded-xl border ${r.result==='approved'?'border-green-100':'border-amber-100'} p-4">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-3">
+          <span class="font-medium text-gray-900">${design.styleName||'—'}</span>
+          <span class="text-xs text-gray-400 font-mono">${order.orderNo||'—'}</span>
+          <span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-lg ${r.result==='approved'?'bg-green-100 text-green-700':'bg-amber-100 text-amber-700'}">
+            ${r.result==='approved'?'✓ 通过':'↩ 修版'}
+          </span>
+        </div>
+        <span class="text-xs text-gray-400">${r.createDate}</span>
+      </div>
+      <p class="text-sm text-gray-700">${r.comments}</p>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function openReviewModal(orderId, styleName, orderNo) {
+  selectedDecision = '';
+  document.getElementById('review-order-id').value = orderId;
+  document.getElementById('review-order-label').textContent = `${styleName} — ${orderNo}`;
+  document.getElementById('review-comments').value = '';
+  document.getElementById('btn-approved').className = 'border border-gray-200 rounded-xl py-4 text-center transition-colors hover:border-green-400 hover:bg-green-50 group';
+  document.getElementById('btn-revision').className = 'border border-gray-200 rounded-xl py-4 text-center transition-colors hover:border-amber-400 hover:bg-amber-50 group';
+
+  // Sample info
+  const order  = DB.getPatternOrderById(orderId) || {};
+  const design = DB.getDesignById(order.designId) || {};
+  const nodes  = DB.getNodesByOrder(orderId);
+  document.getElementById('review-sample-info').innerHTML = `
+    <div class="grid grid-cols-3 gap-4 text-sm">
+      <div><p class="text-xs text-gray-500 mb-0.5">款式</p><p class="font-medium">${design.styleName||'—'}</p></div>
+      <div><p class="text-xs text-gray-500 mb-0.5">季节</p><p class="font-medium">${design.season||'—'}</p></div>
+      <div><p class="text-xs text-gray-500 mb-0.5">节点完成率</p><p class="font-medium">${nodeProgress(nodes)}%</p></div>
+    </div>`;
+  openModal('modal-review');
+}
+
+function setDecision(d) {
+  selectedDecision = d;
+  const base = 'border rounded-xl py-4 text-center transition-all';
+  document.getElementById('btn-approved').className = `${base} ${d==='approved'?'border-green-400 bg-green-50 ring-2 ring-green-300':'border-gray-200 hover:border-green-400 hover:bg-green-50 group'}`;
+  document.getElementById('btn-revision').className = `${base} ${d==='revision'?'border-amber-400 bg-amber-50 ring-2 ring-amber-300':'border-gray-200 hover:border-amber-400 hover:bg-amber-50 group'}`;
+}
+
+function submitReview() {
+  const orderId  = document.getElementById('review-order-id').value;
+  const comments = document.getElementById('review-comments').value.trim();
+  if (!selectedDecision) { toast('请选择审版决定', 'error'); return; }
+  if (!comments) { toast('请填写审版意见', 'error'); return; }
+
+  const user = DB.getCurrentUser();
+  DB.saveReviewRecord({ patternOrderId: orderId, reviewerId: user.id, result: selectedDecision, comments });
+
+  const order = DB.getPatternOrderById(orderId);
+  if (selectedDecision === 'approved') {
+    DB.savePatternOrder({ ...order, status: 'confirmed' });
+    DB.updateDesignStatus(order.designId, 'approved');
+    // Mark review node as done
+    const reviewNode = DB.getNodesByOrder(orderId).find(n => n.nodeType === 'review' && n.assigneeId === user.id);
+    if (reviewNode) DB.savePatternNode({ ...reviewNode, status: 'done', actualDate: today() });
+    toast('审版通过！款式已标记为审版通过，可转生产单');
+  } else {
+    // Add revision node
+    const nodes = DB.getNodesByOrder(orderId);
+    DB.savePatternNode({ patternOrderId: orderId, nodeType: 'revision', assigneeId: order.assigneeId || nodes.find(n=>n.nodeType==='fitting')?.assigneeId, status: 'pending', plannedDate: '', actualDate: null, sortOrder: nodes.length + 1, notes: '根据审版意见修改' });
+    DB.savePatternOrder({ ...order, status: 'in_progress' });
+    DB.updateDesignStatus(order.designId, 'in_pattern');
+    toast('修版意见已提交，版房将收到修版任务', 'warn');
+  }
+
+  closeModal('modal-review');
+  renderPending();
+}
+</script>
+</body>
+</html>

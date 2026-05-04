@@ -1,0 +1,105 @@
+function initMockData() {
+  if (localStorage.getItem('fo_initialized')) return;
+
+  const data = {
+    fo_users: [
+      { id: 'U001', name: '李晓燕', role: 'designer',         avatar: '李', dept: '设计部' },
+      { id: 'U002', name: '张建国', role: 'pattern_maker',    avatar: '张', dept: '版房' },
+      { id: 'U003', name: '王芳',   role: 'pattern_maker',    avatar: '王', dept: '版房' },
+      { id: 'U004', name: '陈志远', role: 'factory_manager',  avatar: '陈', dept: '生产部' },
+      { id: 'U005', name: '刘美华', role: 'designer',         avatar: '刘', dept: '设计部' },
+      { id: 'U006', name: '赵磊',   role: 'factory_manager',  avatar: '赵', dept: '生产部' },
+    ],
+    fo_designs: [
+      { id:'DS001', styleNo:'FW2026-001', styleName:'都市通勤夹克',   designerId:'U001', season:'2026FW', category:'外套', status:'in_pattern', createDate:'2026-01-15', description:'都市通勤系列主打款，修身剪裁，商务休闲两用。精纺羊毛面料，舒适透气。', colorways:['黑色','藏蓝','深灰'], tags:['商务','休闲','通勤'] },
+      { id:'DS002', styleNo:'FW2026-002', styleName:'极简风衣',       designerId:'U001', season:'2026FW', category:'外套', status:'reviewing',  createDate:'2026-01-18', description:'极简主义设计，直筒廓形，简洁线条。防风防水面料。', colorways:['米白','驼色','黑色'], tags:['极简','风衣','秋冬'] },
+      { id:'DS003', styleNo:'SS2026-001', styleName:'轻盈雪纺衬衫',   designerId:'U005', season:'2026SS', category:'上衣', status:'approved',   createDate:'2026-02-01', description:'春夏系列轻薄款，V领设计，飘逸感强。', colorways:['白色','粉色','天蓝'], tags:['春夏','轻薄','职场'] },
+      { id:'DS004', styleNo:'FW2026-003', styleName:'休闲卫衣',       designerId:'U005', season:'2026FW', category:'上衣', status:'production', createDate:'2026-01-10', description:'秋冬休闲系列，宽松落肩，百搭款式，印花图案。', colorways:['灰色','黑色','藏青'], tags:['休闲','运动','百搭'] },
+      { id:'DS005', styleNo:'FW2026-004', styleName:'高腰直筒裤',     designerId:'U001', season:'2026FW', category:'裤装', status:'draft',      createDate:'2026-02-10', description:'高腰设计显瘦，直筒版型，面料垂感好。', colorways:['黑色','卡其'], tags:['通勤','显瘦','百搭'] },
+      { id:'DS006', styleNo:'SS2026-002', styleName:'A字半裙',        designerId:'U005', season:'2026SS', category:'裙装', status:'in_pattern', createDate:'2026-02-05', description:'春夏A字版型半裙，腰部松紧设计，轻盈舒适。', colorways:['碎花','条纹','纯色'], tags:['春夏','甜美','显瘦'] },
+    ],
+    fo_materials: [
+      { id:'MT001', designId:'DS001', type:'fabric',    name:'精纺羊毛面料', color:'黑色', spec:'150cm幅宽，360g/m²', unit:'米', quantity:3.5, supplier:'浙江宝纺',   notes:'主体面料' },
+      { id:'MT002', designId:'DS001', type:'fabric',    name:'涤纶里布',     color:'黑色', spec:'148cm幅宽',         unit:'米', quantity:3.0, supplier:'广州布料城', notes:'内里' },
+      { id:'MT003', designId:'DS001', type:'accessory', name:'YKK防水拉链', color:'黑色', spec:'5号，55cm',         unit:'条', quantity:1,   supplier:'YKK',       notes:'前中拉链' },
+      { id:'MT004', designId:'DS001', type:'accessory', name:'四合扣',       color:'古铜', spec:'直径15mm',          unit:'组', quantity:4,   supplier:'深圳辅料城', notes:'' },
+      { id:'MT005', designId:'DS001', type:'accessory', name:'主标+洗水标', color:'白色', spec:'按标准',            unit:'套', quantity:1,   supplier:'品牌标签厂', notes:'' },
+      { id:'MT006', designId:'DS002', type:'fabric',    name:'防风防水面料', color:'米白', spec:'150cm，145g/m²',   unit:'米', quantity:3.8, supplier:'浙江宝纺',   notes:'主体面料' },
+      { id:'MT007', designId:'DS002', type:'accessory', name:'隐形拉链',     color:'米白', spec:'4号，60cm',         unit:'条', quantity:2,   supplier:'YKK',       notes:'' },
+      { id:'MT008', designId:'DS003', type:'fabric',    name:'雪纺面料',     color:'白色', spec:'140cm，40g/m²',    unit:'米', quantity:2.0, supplier:'苏州丝绸',   notes:'' },
+      { id:'MT009', designId:'DS003', type:'accessory', name:'透明暗扣',     color:'透明', spec:'直径10mm',          unit:'粒', quantity:6,   supplier:'深圳辅料城', notes:'' },
+      { id:'MT010', designId:'DS004', type:'fabric',    name:'加厚纯棉卫衣布', color:'灰色', spec:'180cm，380g/m²', unit:'米', quantity:1.8, supplier:'广州布料城', notes:'' },
+      { id:'MT011', designId:'DS004', type:'accessory', name:'罗纹',         color:'灰色', spec:'6cm宽',             unit:'米', quantity:0.5, supplier:'广州布料城', notes:'袖口+下摆' },
+    ],
+    fo_pattern_orders: [
+      { id:'PO001', designId:'DS001', orderNo:'PO2026-001', status:'in_progress', createDate:'2026-01-20', expectedDate:'2026-02-15', notes:'优先处理，需赶2月展会样衣' },
+      { id:'PO002', designId:'DS002', orderNo:'PO2026-002', status:'reviewing',   createDate:'2026-01-22', expectedDate:'2026-02-20', notes:'' },
+      { id:'PO003', designId:'DS003', orderNo:'PO2026-003', status:'confirmed',   createDate:'2026-02-03', expectedDate:'2026-03-01', notes:'春夏款优先' },
+      { id:'PO004', designId:'DS004', orderNo:'PO2026-004', status:'confirmed',   createDate:'2026-01-15', expectedDate:'2026-02-01', notes:'' },
+      { id:'PO005', designId:'DS006', orderNo:'PO2026-005', status:'in_progress', createDate:'2026-02-08', expectedDate:'2026-03-10', notes:'' },
+    ],
+    fo_pattern_nodes: [
+      { id:'PN001', patternOrderId:'PO001', nodeType:'cutting', assigneeId:'U002', status:'done',        plannedDate:'2026-01-22', actualDate:'2026-01-23', sortOrder:1, notes:'' },
+      { id:'PN002', patternOrderId:'PO001', nodeType:'pattern', assigneeId:'U003', status:'done',        plannedDate:'2026-01-28', actualDate:'2026-01-30', sortOrder:2, notes:'已数字化' },
+      { id:'PN003', patternOrderId:'PO001', nodeType:'fitting', assigneeId:'U002', status:'in_progress', plannedDate:'2026-02-05', actualDate:null,         sortOrder:3, notes:'' },
+      { id:'PN004', patternOrderId:'PO001', nodeType:'review',  assigneeId:'U001', status:'pending',     plannedDate:'2026-02-10', actualDate:null,         sortOrder:4, notes:'' },
+      { id:'PN005', patternOrderId:'PO002', nodeType:'cutting', assigneeId:'U002', status:'done',        plannedDate:'2026-01-24', actualDate:'2026-01-24', sortOrder:1, notes:'' },
+      { id:'PN006', patternOrderId:'PO002', nodeType:'pattern', assigneeId:'U003', status:'done',        plannedDate:'2026-01-30', actualDate:'2026-02-01', sortOrder:2, notes:'' },
+      { id:'PN007', patternOrderId:'PO002', nodeType:'fitting', assigneeId:'U002', status:'done',        plannedDate:'2026-02-05', actualDate:'2026-02-06', sortOrder:3, notes:'' },
+      { id:'PN008', patternOrderId:'PO002', nodeType:'review',  assigneeId:'U001', status:'in_progress', plannedDate:'2026-02-15', actualDate:null,         sortOrder:4, notes:'待设计师审版' },
+      { id:'PN009', patternOrderId:'PO003', nodeType:'cutting', assigneeId:'U002', status:'done',        plannedDate:'2026-02-05', actualDate:'2026-02-05', sortOrder:1, notes:'' },
+      { id:'PN010', patternOrderId:'PO003', nodeType:'pattern', assigneeId:'U003', status:'done',        plannedDate:'2026-02-10', actualDate:'2026-02-11', sortOrder:2, notes:'' },
+      { id:'PN011', patternOrderId:'PO003', nodeType:'fitting', assigneeId:'U002', status:'done',        plannedDate:'2026-02-15', actualDate:'2026-02-16', sortOrder:3, notes:'' },
+      { id:'PN012', patternOrderId:'PO003', nodeType:'review',  assigneeId:'U005', status:'done',        plannedDate:'2026-02-20', actualDate:'2026-02-22', sortOrder:4, notes:'一次通过' },
+      { id:'PN013', patternOrderId:'PO004', nodeType:'cutting', assigneeId:'U003', status:'done',        plannedDate:'2026-01-17', actualDate:'2026-01-17', sortOrder:1, notes:'' },
+      { id:'PN014', patternOrderId:'PO004', nodeType:'pattern', assigneeId:'U002', status:'done',        plannedDate:'2026-01-22', actualDate:'2026-01-22', sortOrder:2, notes:'' },
+      { id:'PN015', patternOrderId:'PO004', nodeType:'fitting', assigneeId:'U003', status:'done',        plannedDate:'2026-01-27', actualDate:'2026-01-28', sortOrder:3, notes:'' },
+      { id:'PN016', patternOrderId:'PO004', nodeType:'review',  assigneeId:'U005', status:'done',        plannedDate:'2026-02-01', actualDate:'2026-02-01', sortOrder:4, notes:'' },
+      { id:'PN017', patternOrderId:'PO005', nodeType:'cutting', assigneeId:'U003', status:'done',        plannedDate:'2026-02-10', actualDate:'2026-02-10', sortOrder:1, notes:'' },
+      { id:'PN018', patternOrderId:'PO005', nodeType:'pattern', assigneeId:'U002', status:'in_progress', plannedDate:'2026-02-18', actualDate:null,         sortOrder:2, notes:'' },
+      { id:'PN019', patternOrderId:'PO005', nodeType:'fitting', assigneeId:'U003', status:'pending',     plannedDate:'2026-02-25', actualDate:null,         sortOrder:3, notes:'' },
+      { id:'PN020', patternOrderId:'PO005', nodeType:'review',  assigneeId:'U005', status:'pending',     plannedDate:'2026-03-05', actualDate:null,         sortOrder:4, notes:'' },
+    ],
+    fo_progress_reports: [
+      { id:'PR001', nodeId:'PN001', reporterId:'U002', content:'已完成剪版工作，按设计图纸剪好各片，共12片，尺寸核对无误。', createDate:'2026-01-23' },
+      { id:'PR002', nodeId:'PN002', reporterId:'U003', content:'纸样制作完成，已数字化录入CAD系统。各规格放码完成，待确认。', createDate:'2026-01-30' },
+      { id:'PR003', nodeId:'PN003', reporterId:'U002', content:'头版样衣缝制中，袖子和前片已完成，后片和领子缝制中，预计明天完工。', createDate:'2026-02-03' },
+      { id:'PR004', nodeId:'PN005', reporterId:'U002', content:'风衣剪版完成，面料较薄，做了粘衬处理，共14片。', createDate:'2026-01-24' },
+      { id:'PR005', nodeId:'PN006', reporterId:'U003', content:'纸样完成，门襟处理较复杂，已与设计师李晓燕确认细节，按确认方案制作。', createDate:'2026-02-01' },
+      { id:'PR006', nodeId:'PN007', reporterId:'U002', content:'头版样衣完成，整体效果符合设计意图，廓形挺括，等待设计师审版。', createDate:'2026-02-06' },
+      { id:'PR007', nodeId:'PN017', reporterId:'U003', content:'A字裙剪版完成，共8片，腰部已处理松紧带槽位。', createDate:'2026-02-10' },
+      { id:'PR008', nodeId:'PN018', reporterId:'U002', content:'纸样制作进行中，印花面料对位处理需要仔细研究，进度约60%。', createDate:'2026-02-16' },
+    ],
+    fo_size_charts: [
+      { id:'SC001', designId:'DS001', sizes:['XS','S','M','L','XL','XXL'], measurements:{ XS:{chest:84,shoulder:37,sleeve:59,length:60,waist:70}, S:{chest:88,shoulder:38,sleeve:60,length:61,waist:74}, M:{chest:92,shoulder:39,sleeve:61,length:62,waist:78}, L:{chest:96,shoulder:40,sleeve:62,length:63,waist:82}, XL:{chest:100,shoulder:41,sleeve:63,length:64,waist:86}, XXL:{chest:104,shoulder:42,sleeve:64,length:65,waist:90} }, unit:'cm', notes:'所有尺寸为成品尺寸，洗水缩水量请加3%' },
+      { id:'SC002', designId:'DS002', sizes:['S','M','L','XL'], measurements:{ S:{chest:94,shoulder:39,sleeve:60,length:110,waist:80}, M:{chest:98,shoulder:40,sleeve:61,length:112,waist:84}, L:{chest:102,shoulder:41,sleeve:62,length:114,waist:88}, XL:{chest:106,shoulder:42,sleeve:63,length:116,waist:92} }, unit:'cm', notes:'' },
+      { id:'SC003', designId:'DS004', sizes:['S','M','L','XL','XXL'], measurements:{ S:{chest:110,shoulder:52,sleeve:58,length:65}, M:{chest:116,shoulder:54,sleeve:59,length:67}, L:{chest:122,shoulder:56,sleeve:60,length:69}, XL:{chest:128,shoulder:58,sleeve:61,length:71}, XXL:{chest:134,shoulder:60,sleeve:62,length:73} }, unit:'cm', notes:'宽松版型，建议按平时尺码选购' },
+    ],
+    fo_pattern_files: [
+      { id:'PF001', designId:'DS001', fileName:'都市夹克_主体纸样_v1.pdf',  fileType:'pattern', version:'v1', url:'#', notes:'初版纸样',  createDate:'2026-01-28' },
+      { id:'PF002', designId:'DS001', fileName:'都市夹克_CAD放码_v1.dxf',   fileType:'cad',     version:'v1', url:'#', notes:'Gerber格式', createDate:'2026-01-30' },
+      { id:'PF003', designId:'DS001', fileName:'都市夹克_款式规格书.pdf',    fileType:'spec',    version:'v1', url:'#', notes:'设计规格',  createDate:'2026-01-20' },
+      { id:'PF004', designId:'DS002', fileName:'极简风衣_纸样_v1.pdf',       fileType:'pattern', version:'v1', url:'#', notes:'',         createDate:'2026-02-01' },
+      { id:'PF005', designId:'DS002', fileName:'极简风衣_规格书.pdf',         fileType:'spec',    version:'v1', url:'#', notes:'',         createDate:'2026-01-22' },
+      { id:'PF006', designId:'DS004', fileName:'休闲卫衣_纸样_v2.pdf',       fileType:'pattern', version:'v2', url:'#', notes:'修版后更新', createDate:'2026-01-22' },
+    ],
+    fo_review_records: [
+      { id:'RV001', patternOrderId:'PO004', reviewerId:'U005', result:'revision', comments:'肩宽需收小1cm，袖口罗纹宽度改为8cm，其余OK。请按意见修改后再次提交。', createDate:'2026-01-28' },
+      { id:'RV002', patternOrderId:'PO004', reviewerId:'U005', result:'approved', comments:'修改后效果很好，版型符合设计要求，肩部线条流畅，可以出生产单。', createDate:'2026-02-01' },
+      { id:'RV003', patternOrderId:'PO003', reviewerId:'U005', result:'approved', comments:'雪纺衬衫整体效果符合设计意图，面料垂感好，V领角度合适，一次通过，可出生产单。', createDate:'2026-02-22' },
+    ],
+    fo_production_orders: [
+      { id:'PRD001', patternOrderId:'PO004', designId:'DS004', orderNo:'PRD2026-001', factory:'深圳华盛服装厂', assigneeId:'U004', status:'in_production', quantity:600, colorBreakdown:'灰色×300 黑色×200 藏青×100', plannedDelivery:'2026-03-20', createDate:'2026-02-05', notes:'优先安排灰色款' },
+      { id:'PRD002', patternOrderId:'PO003', designId:'DS003', orderNo:'PRD2026-002', factory:'苏州优质制衣',   assigneeId:'U006', status:'pending',       quantity:400, colorBreakdown:'白色×200 粉色×100 天蓝×100', plannedDelivery:'2026-04-10', createDate:'2026-02-25', notes:'' },
+    ],
+    fo_production_progress: [
+      { id:'PP001', productionOrderId:'PRD001', reporterId:'U004', stage:'备料', content:'面料已到仓，验布完成，质量合格，数量核对无误，准备排版裁剪。', createDate:'2026-02-07' },
+      { id:'PP002', productionOrderId:'PRD001', reporterId:'U004', stage:'裁剪', content:'灰色款已裁剪完成(300件)，黑色款裁剪中，预计明日完成，藏青款排队中。', createDate:'2026-02-12' },
+      { id:'PP003', productionOrderId:'PRD001', reporterId:'U004', stage:'缝制', content:'灰色款缝制完成200件，质检通过率98%，黑色款缝制中，已完成120件。', createDate:'2026-02-20' },
+    ],
+    fo_current_user: 'U001',
+  };
+
+  Object.entries(data).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
+  localStorage.setItem('fo_initialized', '1');
+}

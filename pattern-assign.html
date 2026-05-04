@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>版单任务指派 - FashionOps</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+<div class="flex h-screen overflow-hidden">
+  <aside id="sidebar" class="w-56 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40 flex-shrink-0"></aside>
+  <div class="ml-56 flex-1 flex flex-col overflow-hidden">
+
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-4 flex-shrink-0">
+      <a href="pattern-orders.html" class="text-sm text-gray-500 hover:text-indigo-600 flex items-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        版单进度
+      </a>
+      <span class="text-gray-300">/</span>
+      <span id="breadcrumb" class="text-sm font-medium text-gray-700"></span>
+      <div class="ml-auto flex items-center gap-2" id="header-actions"></div>
+    </header>
+
+    <!-- Order info -->
+    <div id="order-info" class="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0"></div>
+
+    <div class="flex-1 overflow-y-auto p-6">
+      <!-- Add node bar -->
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-semibold text-gray-900">任务节点</h2>
+        <button onclick="openNodeModal()" class="inline-flex items-center gap-1.5 bg-indigo-600 text-white text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-indigo-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          添加节点
+        </button>
+      </div>
+
+      <!-- Nodes -->
+      <div id="nodes-container" class="space-y-3"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 编辑节点 -->
+<div id="modal-node" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      <h2 id="modal-node-title" class="font-semibold text-gray-900">添加节点</h2>
+      <button onclick="closeModal('modal-node')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <form id="form-node" class="px-6 py-4 space-y-4">
+      <input type="hidden" name="id">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">节点类型</label>
+          <select name="nodeType" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <option value="cutting">剪版</option>
+            <option value="pattern">纸样</option>
+            <option value="fitting">打版</option>
+            <option value="review">审版</option>
+            <option value="revision">修版</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">负责人</label>
+          <select id="node-assignee" name="assigneeId" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"></select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">计划完成日期</label>
+          <input name="plannedDate" type="date" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">状态</label>
+          <select name="status" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <option value="pending">待开始</option>
+            <option value="in_progress">进行中</option>
+            <option value="done">已完成</option>
+            <option value="delayed">已延误</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">排序序号</label>
+        <input name="sortOrder" type="number" min="1" placeholder="1" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">备注</label>
+        <input name="notes" placeholder="节点备注" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+    </form>
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100">
+      <button onclick="closeModal('modal-node')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="saveNode()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">保存节点</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 汇报进度 -->
+<div id="modal-report" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">汇报进度</h2>
+      <button onclick="closeModal('modal-report')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div class="px-6 py-4 space-y-4">
+      <input type="hidden" id="report-node-id">
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">汇报内容 *</label>
+        <textarea id="report-content" rows="4" placeholder="请描述当前节点的完成情况、遇到的问题及下一步计划…" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">同时更新节点状态</label>
+        <select id="report-node-status" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+          <option value="">不更改状态</option>
+          <option value="in_progress">进行中</option>
+          <option value="done">标记为已完成</option>
+          <option value="delayed">标记为已延误</option>
+        </select>
+      </div>
+    </div>
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100">
+      <button onclick="closeModal('modal-report')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="submitReport()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">提交汇报</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 查看汇报记录 -->
+<div id="modal-reports-view" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
+      <h2 class="font-semibold text-gray-900" id="reports-view-title">进度汇报记录</h2>
+      <button onclick="closeModal('modal-reports-view')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div id="reports-view-content" class="flex-1 overflow-y-auto px-6 py-4 space-y-3"></div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/app.js"></script>
+<script>
+let orderId, order, design;
+
+function pageInit() {
+  orderId = qs('orderId');
+  if (!orderId) { location.href = 'pattern-orders.html'; return; }
+  order = DB.getPatternOrderById(orderId);
+  if (!order) { location.href = 'pattern-orders.html'; return; }
+  design = DB.getDesignById(order.designId) || {};
+
+  document.getElementById('breadcrumb').textContent = `${order.orderNo} – ${design.styleName||''}`;
+
+  // Populate assignee select
+  const sel = document.getElementById('node-assignee');
+  DB.getUsers().forEach(u => {
+    const o = document.createElement('option'); o.value = u.id; o.textContent = `${u.name} (${ROLE_LABELS[u.role]||u.role})`; sel.appendChild(o);
+  });
+
+  renderOrderInfo();
+  renderNodes();
+  checkHeaderActions();
+}
+
+function renderOrderInfo() {
+  const designer = DB.getUserById(design.designerId);
+  const nodes = DB.getNodesByOrder(orderId);
+  const pct = nodeProgress(nodes);
+
+  document.getElementById('order-info').innerHTML = `
+    <div class="flex items-center gap-6 flex-wrap">
+      <div>
+        <p class="text-xs text-gray-500 mb-0.5">版单号</p>
+        <p class="font-mono font-semibold text-gray-900">${order.orderNo}</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 mb-0.5">关联款式</p>
+        <a href="design-detail.html?id=${design.id}" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">${design.styleName||'—'} <span class="text-gray-400">${design.styleNo||''}</span></a>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 mb-0.5">设计师</p>
+        <div class="flex items-center gap-1.5">${avatar(designer,'xs')}<span class="text-sm">${designer?.name||'—'}</span></div>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 mb-0.5">状态</p>
+        ${badge(ORDER_STATUS, order.status)}
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 mb-0.5">预计完成</p>
+        <p class="text-sm text-gray-700">${order.expectedDate||'—'}</p>
+      </div>
+      <div class="flex-1 min-w-32">
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-gray-500">整体进度</span>
+          <span class="font-medium text-gray-700">${pct}%</span>
+        </div>
+        ${progressBar(pct)}
+      </div>
+    </div>
+    ${order.notes?`<p class="mt-3 text-xs text-gray-500 bg-amber-50 px-3 py-2 rounded-lg border border-amber-100">备注：${order.notes}</p>`:''}`;
+}
+
+function renderNodes() {
+  const nodes = DB.getNodesByOrder(orderId);
+  const container = document.getElementById('nodes-container');
+
+  if (!nodes.length) {
+    container.innerHTML = `<div class="text-center py-12 text-gray-400 bg-white rounded-xl border border-dashed border-gray-200">
+      <p class="text-sm mb-2">暂无节点，请添加任务节点</p>
+      <p class="text-xs text-gray-300">通常包括：剪版 → 纸样 → 打版 → 审版</p>
+    </div>`; return;
+  }
+
+  container.innerHTML = nodes.map((n, idx) => {
+    const assignee = DB.getUserById(n.assigneeId);
+    const reports  = DB.getReportsByNode(n.id);
+    const currentUser = DB.getCurrentUser();
+    const canReport = n.assigneeId === currentUser.id;
+
+    return `
+    <div class="bg-white rounded-xl border ${n.status==='done'?'border-green-100':'n.status==="delayed"?"border-red-100":"border-gray-200"} p-4">
+      <div class="flex items-center gap-4">
+        <!-- Step number -->
+        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0
+          ${n.status==='done'?'bg-green-100 text-green-700':n.status==='in_progress'?'bg-blue-100 text-blue-700':n.status==='delayed'?'bg-red-100 text-red-700':'bg-gray-100 text-gray-500'}">
+          ${n.status==='done'?'✓':idx+1}
+        </div>
+
+        <!-- Node info -->
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-semibold text-gray-900">${NODE_TYPES[n.nodeType]||n.nodeType}</span>
+            ${badge(NODE_STATUS, n.status)}
+            ${reports.length?`<span class="text-xs text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded">${reports.length}条汇报</span>`:''}
+          </div>
+          <div class="flex items-center gap-4 text-sm text-gray-500">
+            <div class="flex items-center gap-1.5">
+              ${avatar(assignee,'xs')}
+              <span>${assignee?.name||'未指派'}</span>
+            </div>
+            <span>计划：${n.plannedDate||'—'}</span>
+            ${n.actualDate?`<span class="text-green-600">完成：${n.actualDate}</span>`:''}
+            ${n.notes?`<span class="text-gray-400 italic">${n.notes}</span>`:''}
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+          ${reports.length?`<button onclick="viewReports('${n.id}','${NODE_TYPES[n.nodeType]||n.nodeType}')" class="text-xs text-blue-600 hover:text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg">查看汇报</button>`:''}
+          ${canReport && n.status !== 'done' ? `<button onclick="openReportModal('${n.id}')" class="text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-2.5 py-1 rounded-lg">汇报进度</button>` : ''}
+          <button onclick="editNode('${n.id}')" class="text-xs text-gray-500 hover:text-gray-700 border border-gray-200 px-2.5 py-1 rounded-lg">编辑</button>
+          <button onclick="deleteNode('${n.id}')" class="text-xs text-red-400 hover:text-red-600 border border-red-100 px-2.5 py-1 rounded-lg">删除</button>
+        </div>
+      </div>
+    </div>
+
+    ${idx < nodes.length - 1 ? `<div class="flex justify-center"><div class="w-0.5 h-4 ${n.status==='done'?'bg-green-200':'bg-gray-200'}"></div></div>` : ''}`;
+  }).join('');
+}
+
+function checkHeaderActions() {
+  const nodes = DB.getNodesByOrder(orderId);
+  const allDone = nodes.length > 0 && nodes.every(n => n.status === 'done');
+  const el = document.getElementById('header-actions');
+  if (allDone && order.status !== 'confirmed') {
+    el.innerHTML = `<button onclick="markReviewing()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium px-4 py-2 rounded-lg">提交审版</button>`;
+  } else if (order.status === 'confirmed') {
+    el.innerHTML = `<span class="text-sm text-green-600 font-medium">✓ 已审版确认，可转生产单</span>`;
+  }
+}
+
+function openNodeModal(id) {
+  const form = document.getElementById('form-node');
+  form.reset();
+  const nodes = DB.getNodesByOrder(orderId);
+  if (id) {
+    const n = nodes.find(x => x.id === id);
+    if (n) { Object.entries(n).forEach(([k,v]) => { const el = form.elements[k]; if(el) el.value = v||''; }); }
+    document.getElementById('modal-node-title').textContent = '编辑节点';
+  } else {
+    form.elements['sortOrder'].value = nodes.length + 1;
+    document.getElementById('modal-node-title').textContent = '添加节点';
+  }
+  openModal('modal-node');
+}
+function editNode(id) { openNodeModal(id); }
+function saveNode() {
+  const form = document.getElementById('form-node');
+  const data = Object.fromEntries(new FormData(form));
+  DB.savePatternNode({ ...data, patternOrderId: orderId, sortOrder: parseInt(data.sortOrder)||1, actualDate: data.status==='done'?today():null });
+  closeModal('modal-node');
+  renderNodes();
+  renderOrderInfo();
+  checkHeaderActions();
+  toast('节点保存成功');
+}
+function deleteNode(id) {
+  if (!confirm('确认删除该节点？')) return;
+  DB.deletePatternNode(id);
+  renderNodes();
+  renderOrderInfo();
+  toast('节点已删除');
+}
+function openReportModal(nodeId) {
+  document.getElementById('report-node-id').value = nodeId;
+  document.getElementById('report-content').value = '';
+  document.getElementById('report-node-status').value = '';
+  openModal('modal-report');
+}
+function submitReport() {
+  const nodeId  = document.getElementById('report-node-id').value;
+  const content = document.getElementById('report-content').value.trim();
+  const newStatus = document.getElementById('report-node-status').value;
+  if (!content) { toast('请填写汇报内容', 'error'); return; }
+  const user = DB.getCurrentUser();
+  DB.saveProgressReport({ nodeId, reporterId: user.id, content });
+  if (newStatus) {
+    const node = DB.getPatternNodes().find(n=>n.id===nodeId);
+    if (node) DB.savePatternNode({ ...node, status: newStatus, actualDate: newStatus==='done'?today():node.actualDate });
+  }
+  closeModal('modal-report');
+  renderNodes();
+  renderOrderInfo();
+  checkHeaderActions();
+  toast('进度汇报已提交');
+}
+function viewReports(nodeId, nodeTitle) {
+  const reports = DB.getReportsByNode(nodeId);
+  document.getElementById('reports-view-title').textContent = `${nodeTitle} — 进度汇报记录`;
+  document.getElementById('reports-view-content').innerHTML = reports.length ?
+    reports.map(r => {
+      const reporter = DB.getUserById(r.reporterId);
+      return `<div class="bg-gray-50 rounded-xl p-4">
+        <div class="flex items-center gap-2 mb-2">
+          ${avatar(reporter,'xs')}
+          <span class="text-sm font-medium text-gray-800">${reporter?.name||'—'}</span>
+          <span class="text-xs text-gray-400">${r.createDate}</span>
+        </div>
+        <p class="text-sm text-gray-700 leading-relaxed">${r.content}</p>
+      </div>`;
+    }).join('') :
+    '<p class="text-center text-sm text-gray-400 py-8">暂无汇报记录</p>';
+  openModal('modal-reports-view');
+}
+function markReviewing() {
+  order = { ...order, status: 'reviewing' };
+  DB.savePatternOrder(order);
+  DB.updateDesignStatus(order.designId, 'reviewing');
+  renderOrderInfo();
+  checkHeaderActions();
+  toast('已提交审版，请设计师审版确认', 'info');
+}
+</script>
+</body>
+</html>

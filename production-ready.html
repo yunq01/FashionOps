@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>可转生产 - FashionOps</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+<div class="flex h-screen overflow-hidden">
+  <aside id="sidebar" class="w-56 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40 flex-shrink-0"></aside>
+  <div class="ml-56 flex-1 flex flex-col overflow-hidden">
+
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
+      <h1 class="text-xl font-bold text-gray-900">可转生产列表</h1>
+      <p class="text-sm text-gray-500 mt-0.5">已通过审版、尚未建立生产单的款式</p>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-6">
+      <div id="ready-list" class="space-y-4"></div>
+      <div id="empty-state" class="hidden text-center py-20 text-gray-400">
+        <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        <p class="text-sm font-medium text-gray-500">暂无可转生产的款式</p>
+        <p class="text-xs mt-1">款式通过审版后将出现在此处</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 创建生产单 -->
+<div id="modal-create-order" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
+      <div>
+        <h2 class="font-semibold text-gray-900">创建生产单</h2>
+        <p id="modal-design-label" class="text-xs text-gray-500 mt-0.5"></p>
+      </div>
+      <button onclick="closeModal('modal-create-order')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+
+    <form id="form-create-order" class="px-6 py-4 space-y-4">
+      <input type="hidden" id="form-design-id" name="designId">
+      <input type="hidden" id="form-pattern-order-id" name="patternOrderId">
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">生产单号</label>
+          <input id="prod-order-no" name="orderNo" placeholder="PRD2026-XXX" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">生产工厂 *</label>
+          <input name="factory" required placeholder="深圳华盛服装厂" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">生产总量 *</label>
+          <input name="quantity" type="number" min="1" required placeholder="500" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">预计交期 *</label>
+          <input name="plannedDelivery" type="date" required class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">跟单负责人 *</label>
+        <select id="prod-assignee" name="assigneeId" required class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+          <option value="">请选择跟单负责人</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">颜色分配说明</label>
+        <input name="colorBreakdown" placeholder="如：黑色×300 藏蓝×200" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">生产备注</label>
+        <textarea name="notes" rows="2" placeholder="生产注意事项、特殊要求等…" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"></textarea>
+      </div>
+    </form>
+
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100 sticky bottom-0 bg-white">
+      <button onclick="closeModal('modal-create-order')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="submitCreateOrder()" class="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm font-medium py-2 rounded-lg">创建生产单</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/app.js"></script>
+<script>
+function pageInit() {
+  // Populate assignee select
+  const sel = document.getElementById('prod-assignee');
+  DB.getUsers().filter(u => u.role === 'factory_manager').forEach(u => {
+    const o = document.createElement('option'); o.value = u.id; o.textContent = `${u.name} (${u.dept})`; sel.appendChild(o);
+  });
+  renderList();
+}
+
+function renderList() {
+  const designs = DB.getDesigns().filter(d => d.status === 'approved');
+  const el = document.getElementById('ready-list');
+  const empty = document.getElementById('empty-state');
+
+  if (!designs.length) { el.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+
+  el.innerHTML = designs.map(d => {
+    const designer  = DB.getUserById(d.designerId);
+    const orders    = DB.getPatternOrdersByDesign(d.id);
+    const latestOrder = orders[orders.length - 1];
+    const reviews   = latestOrder ? DB.getReviewsByOrder(latestOrder.id) : [];
+    const lastReview = reviews.filter(r=>r.result==='approved').pop();
+    const reviewer  = lastReview ? DB.getUserById(lastReview.reviewerId) : null;
+    const materials = DB.getMaterialsByDesign(d.id);
+    const sizeChart = DB.getSizeChartByDesign(d.id);
+
+    // Readiness checklist
+    const checks = [
+      { label: '面辅料明细', ok: materials.length > 0 },
+      { label: '尺码表',     ok: !!sizeChart },
+      { label: '纸样资料',   ok: DB.getFilesByDesign(d.id).length > 0 },
+      { label: '审版通过',   ok: true },
+    ];
+    const allReady = checks.every(c => c.ok);
+
+    return `
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <div class="flex items-start gap-5">
+        <!-- Thumbnail -->
+        <div class="w-16 h-16 bg-gradient-to-br from-green-50 to-teal-100 rounded-xl flex items-center justify-center flex-shrink-0">
+          <span class="text-2xl font-black text-green-300">${d.category[0]}</span>
+        </div>
+
+        <!-- Info -->
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <h3 class="font-bold text-gray-900">${d.styleName}</h3>
+            <span class="text-xs font-mono text-gray-400">${d.styleNo}</span>
+            ${badge(DESIGN_STATUS, d.status)}
+            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">${d.season}</span>
+          </div>
+          <p class="text-sm text-gray-500 mb-3">${d.description||''}</p>
+
+          <div class="flex items-center gap-6 mb-4 text-sm">
+            <div class="flex items-center gap-1.5">
+              ${avatar(designer,'xs')}<span class="text-gray-600">${designer?.name||'—'}</span>
+            </div>
+            ${reviewer?`<div class="flex items-center gap-1.5 text-green-700">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span class="text-sm font-medium">审版通过</span>
+              <span class="text-xs text-gray-400">by ${reviewer.name}</span>
+              ${lastReview?`<span class="text-xs text-gray-400">${lastReview.createDate}</span>`:''}
+            </div>`:''}
+          </div>
+
+          <!-- Readiness checks -->
+          <div class="flex items-center gap-3 flex-wrap mb-4">
+            ${checks.map(c=>`
+              <div class="flex items-center gap-1 text-xs ${c.ok?'text-green-600':'text-red-500'}">
+                ${c.ok?'<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>':'<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>'}
+                ${c.label}
+              </div>`).join('')}
+          </div>
+
+          ${!allReady?`<div class="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs text-amber-700 mb-3">
+            ⚠ 部分资料尚未完善，建议补充完整后再创建生产单
+          </div>`:''}
+        </div>
+
+        <!-- Action -->
+        <div class="flex flex-col items-end gap-2 flex-shrink-0">
+          <button onclick="openCreateOrderModal('${d.id}')"
+            class="bg-green-600 hover:bg-green-700 text-white text-sm font-medium px-5 py-2.5 rounded-xl shadow-sm transition-colors whitespace-nowrap">
+            创建生产单
+          </button>
+          <a href="design-detail.html?id=${d.id}" class="text-xs text-indigo-500 hover:text-indigo-700">查看款式详情</a>
+          ${latestOrder?`<a href="pattern-assign.html?orderId=${latestOrder.id}" class="text-xs text-gray-400 hover:text-gray-600">查看版单</a>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openCreateOrderModal(designId) {
+  const orders = DB.getPatternOrdersByDesign(designId);
+  const latestOrder = orders[orders.length - 1];
+  const design = DB.getDesignById(designId) || {};
+  const prodOrders = DB.getProductionOrders();
+  const nextNo = `PRD2026-${String(prodOrders.length + 1).padStart(3,'0')}`;
+
+  document.getElementById('form-design-id').value = designId;
+  document.getElementById('form-pattern-order-id').value = latestOrder?.id || '';
+  document.getElementById('modal-design-label').textContent = `${design.styleName} (${design.styleNo})`;
+  document.getElementById('prod-order-no').value = nextNo;
+  document.getElementById('form-create-order').reset();
+  document.getElementById('prod-order-no').value = nextNo;
+  document.getElementById('form-design-id').value = designId;
+  document.getElementById('form-pattern-order-id').value = latestOrder?.id || '';
+  openModal('modal-create-order');
+}
+
+function submitCreateOrder() {
+  const form = document.getElementById('form-create-order');
+  const data = Object.fromEntries(new FormData(form));
+  if (!data.factory?.trim()) { toast('请填写生产工厂', 'error'); return; }
+  if (!data.quantity) { toast('请填写生产总量', 'error'); return; }
+  if (!data.plannedDelivery) { toast('请选择预计交期', 'error'); return; }
+  if (!data.assigneeId) { toast('请选择跟单负责人', 'error'); return; }
+
+  DB.saveProductionOrder({
+    designId: data.designId,
+    patternOrderId: data.patternOrderId,
+    orderNo: data.orderNo,
+    factory: data.factory,
+    assigneeId: data.assigneeId,
+    status: 'pending',
+    quantity: parseInt(data.quantity),
+    colorBreakdown: data.colorBreakdown,
+    plannedDelivery: data.plannedDelivery,
+    notes: data.notes,
+  });
+  DB.updateDesignStatus(data.designId, 'production');
+  closeModal('modal-create-order');
+  renderList();
+  toast('生产单创建成功！');
+  setTimeout(() => { if(confirm('生产单已创建，是否前往生产监控页面？')) location.href = 'production.html'; }, 500);
+}
+</script>
+</body>
+</html>

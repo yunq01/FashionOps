@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>款式详情 - FashionOps</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+<div class="flex h-screen overflow-hidden">
+  <aside id="sidebar" class="w-56 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40 flex-shrink-0"></aside>
+  <div class="ml-56 flex-1 flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-4 flex-shrink-0">
+      <a href="index.html" class="text-sm text-gray-500 hover:text-indigo-600 flex items-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        设计款管理
+      </a>
+      <span class="text-gray-300">/</span>
+      <div id="breadcrumb-name" class="text-sm font-medium text-gray-700"></div>
+      <div class="ml-auto flex items-center gap-2" id="header-actions"></div>
+    </header>
+
+    <!-- Design header card -->
+    <div id="design-header" class="bg-white border-b border-gray-200 px-6 py-5 flex-shrink-0"></div>
+
+    <!-- Tabs -->
+    <div class="bg-white border-b border-gray-200 px-6 flex-shrink-0">
+      <nav id="tabs" class="flex gap-0 -mb-px"></nav>
+    </div>
+
+    <!-- Tab content -->
+    <div class="flex-1 overflow-y-auto p-6">
+      <div id="tab-overview"    class="tab-panel hidden"></div>
+      <div id="tab-materials"   class="tab-panel hidden"></div>
+      <div id="tab-files"       class="tab-panel hidden"></div>
+      <div id="tab-sizes"       class="tab-panel hidden"></div>
+      <div id="tab-pattern"     class="tab-panel hidden"></div>
+      <div id="tab-reviews"     class="tab-panel hidden"></div>
+      <div id="tab-production"  class="tab-panel hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 新增面辅料 -->
+<div id="modal-material" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900" id="modal-material-title">新增面辅料</h2>
+      <button onclick="closeModal('modal-material')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <form id="form-material" class="px-6 py-4 space-y-3">
+      <input type="hidden" name="id">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">类型</label>
+          <select name="type" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <option value="fabric">面料</option><option value="accessory">辅料</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">名称 *</label>
+          <input name="name" required placeholder="精纺羊毛面料" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">颜色</label>
+          <input name="color" placeholder="黑色" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">规格</label>
+          <input name="spec" placeholder="150cm幅宽" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">用量</label>
+          <input name="quantity" type="number" step="0.1" placeholder="3.5" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">单位</label>
+          <select name="unit" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <option>米</option><option>条</option><option>粒</option><option>组</option><option>套</option><option>个</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">供应商</label>
+          <input name="supplier" placeholder="供应商名称" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">备注</label>
+        <input name="notes" placeholder="其他说明" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+    </form>
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100">
+      <button onclick="closeModal('modal-material')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="saveMaterialForm()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 新增纸样文件 -->
+<div id="modal-file" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">新增纸样资料</h2>
+      <button onclick="closeModal('modal-file')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <form id="form-file" class="px-6 py-4 space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">文件类型</label>
+          <select name="fileType" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <option value="pattern">纸样</option><option value="cad">CAD</option><option value="spec">规格书</option><option value="other">其他</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">版本号</label>
+          <input name="version" placeholder="v1" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">文件名 *</label>
+        <input name="fileName" required placeholder="款式_纸样_v1.pdf" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">备注</label>
+        <input name="notes" placeholder="文件说明" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+    </form>
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100">
+      <button onclick="closeModal('modal-file')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="saveFileForm()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 生成版单 -->
+<div id="modal-gen-order" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">生成版单</h2>
+      <button onclick="closeModal('modal-gen-order')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <form id="form-gen-order" class="px-6 py-4 space-y-3">
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">版单号</label>
+        <input id="gen-order-no" name="orderNo" placeholder="PO2026-XXX" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">预计完成日期</label>
+        <input name="expectedDate" type="date" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">备注</label>
+        <textarea name="notes" rows="2" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"></textarea>
+      </div>
+    </form>
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100">
+      <button onclick="closeModal('modal-gen-order')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="genPatternOrder()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">生成版单</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/app.js"></script>
+<script>
+let designId, design;
+
+const TABS = [
+  { id:'overview',   label:'概览' },
+  { id:'materials',  label:'面辅料明细' },
+  { id:'files',      label:'纸样资料' },
+  { id:'sizes',      label:'尺码表' },
+  { id:'pattern',    label:'版单进度' },
+  { id:'reviews',    label:'审版记录' },
+  { id:'production', label:'生产信息' },
+];
+
+let activeTab = 'overview';
+
+function pageInit() {
+  designId = qs('id');
+  if (!designId) { location.href = 'index.html'; return; }
+  design = DB.getDesignById(designId);
+  if (!design) { location.href = 'index.html'; return; }
+
+  document.getElementById('breadcrumb-name').textContent = `${design.styleNo} ${design.styleName}`;
+  renderHeader();
+  renderTabs();
+  switchTab(qs('tab') || 'overview');
+}
+
+function renderHeader() {
+  const designer = DB.getUserById(design.designerId);
+  const orders = DB.getPatternOrdersByDesign(designId);
+  const actions = [];
+
+  if (design.status === 'draft') {
+    actions.push(`<button onclick="openGenOrderModal()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>生成版单</button>`);
+  }
+  if (design.status === 'approved') {
+    actions.push(`<a href="production-ready.html" class="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium px-4 py-2 rounded-lg">转生产单</a>`);
+  }
+  if (orders.length) {
+    actions.push(`<a href="pattern-assign.html?orderId=${orders[orders.length-1].id}" class="inline-flex items-center gap-1.5 border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-medium px-4 py-2 rounded-lg">版单指派</a>`);
+  }
+  document.getElementById('header-actions').innerHTML = actions.join('');
+
+  document.getElementById('design-header').innerHTML = `
+    <div class="flex items-start gap-6">
+      <div class="w-20 h-20 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-xl flex items-center justify-center flex-shrink-0">
+        <span class="text-3xl font-black text-indigo-300">${design.category[0]}</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-3 mb-1">
+          <span class="text-xs font-mono text-gray-400">${design.styleNo}</span>
+          ${badge(DESIGN_STATUS, design.status)}
+          <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">${design.season}</span>
+          <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">${design.category}</span>
+        </div>
+        <h1 class="text-xl font-bold text-gray-900 mb-1">${design.styleName}</h1>
+        <p class="text-sm text-gray-500 mb-3">${design.description || '暂无说明'}</p>
+        <div class="flex items-center gap-6 text-sm">
+          <div class="flex items-center gap-2">
+            ${avatar(designer, 'xs')}
+            <span class="text-gray-600">${designer.name}</span>
+            <span class="text-gray-400">设计师</span>
+          </div>
+          <span class="text-gray-400">创建于 ${design.createDate}</span>
+          ${design.colorways?.length ? `<div class="flex items-center gap-1.5">
+            <span class="text-gray-400">配色：</span>
+            ${design.colorways.map(c=>`<span class="text-xs bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded">${c}</span>`).join('')}
+          </div>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderTabs() {
+  document.getElementById('tabs').innerHTML = TABS.map(t =>
+    `<button onclick="switchTab('${t.id}')" id="tab-btn-${t.id}" class="px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab===t.id ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-700'}">${t.label}</button>`
+  ).join('');
+}
+
+function switchTab(id) {
+  activeTab = id;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+  document.getElementById(`tab-${id}`)?.classList.remove('hidden');
+  TABS.forEach(t => {
+    const btn = document.getElementById(`tab-btn-${t.id}`);
+    if (!btn) return;
+    btn.className = `px-4 py-3 text-sm font-medium border-b-2 transition-colors ${t.id===id ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`;
+  });
+  const renderers = { overview:renderOverview, materials:renderMaterials, files:renderFiles, sizes:renderSizes, pattern:renderPattern, reviews:renderReviews, production:renderProduction };
+  renderers[id]?.();
+}
+
+function renderOverview() {
+  const el = document.getElementById('tab-overview');
+  const materials = DB.getMaterialsByDesign(designId);
+  const files = DB.getFilesByDesign(designId);
+  const sizeChart = DB.getSizeChartByDesign(designId);
+  const orders = DB.getPatternOrdersByDesign(designId);
+  const latestOrder = orders[orders.length - 1];
+  const nodes = latestOrder ? DB.getNodesByOrder(latestOrder.id) : [];
+
+  el.innerHTML = `
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+      ${card('面辅料', materials.length + ' 种', '点击查看详情', ()=>switchTab('materials'))}
+      ${card('纸样资料', files.length + ' 份', '点击查看文件', ()=>switchTab('files'))}
+      ${card('尺码档', sizeChart ? sizeChart.sizes.length + ' 个码' : '未配置', sizeChart?'点击查看':'去配置', ()=>switchTab('sizes'))}
+      ${card('版单节点', nodes.length ? nodeProgress(nodes)+'% 完成' : '未生成版单', nodes.length?'查看进度':'', ()=>switchTab('pattern'))}
+    </div>
+    ${latestOrder ? `
+    <div class="bg-white rounded-xl border border-gray-200 p-5 mb-4">
+      <h3 class="font-semibold text-gray-900 mb-4 text-sm">最新版单进度</h3>
+      <div class="flex items-center gap-3">
+        ${nodes.map((n,i) => `
+          <div class="flex items-center gap-2 ${i<nodes.length-1?'flex-1':''}">
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${n.status==='done'?'bg-green-100 text-green-700':n.status==='in_progress'?'bg-blue-100 text-blue-700':'bg-gray-100 text-gray-400'}">${i+1}</div>
+              <span class="text-xs text-gray-500 whitespace-nowrap">${NODE_TYPES[n.nodeType]||n.nodeType}</span>
+            </div>
+            ${i<nodes.length-1 ? `<div class="h-0.5 flex-1 ${n.status==='done'?'bg-green-300':'bg-gray-200'} mb-4"></div>` : ''}
+          </div>`).join('')}
+      </div>
+    </div>` : ''}
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
+      <strong>快速操作提示：</strong> 点击上方标签页切换查看面辅料、纸样、尺码表等完整资料。使用顶部操作按钮生成版单或转生产单。
+    </div>`;
+}
+
+function card(title, value, sub, onclick) {
+  return `<div onclick="(${onclick})()" class="bg-white border border-gray-200 rounded-xl p-4 hover:border-indigo-300 cursor-pointer transition-colors">
+    <p class="text-xs text-gray-500 mb-1">${title}</p>
+    <p class="text-xl font-bold text-gray-900">${value}</p>
+    ${sub ? `<p class="text-xs text-indigo-500 mt-1">${sub}</p>` : ''}
+  </div>`;
+}
+
+function renderMaterials() {
+  const el = document.getElementById('tab-materials');
+  const mats = DB.getMaterialsByDesign(designId);
+  const fabrics = mats.filter(m => m.type === 'fabric');
+  const accessories = mats.filter(m => m.type === 'accessory');
+
+  el.innerHTML = `
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="font-semibold text-gray-900">面辅料明细</h2>
+      <button onclick="openMaterialModal()" class="inline-flex items-center gap-1.5 bg-indigo-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-indigo-700">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>新增
+      </button>
+    </div>
+    ${materialSection('面料', fabrics)}
+    ${materialSection('辅料', accessories)}
+    ${!mats.length ? `<div class="text-center py-12 text-gray-400"><p class="text-sm">暂未添加面辅料明细</p></div>` : ''}`;
+}
+
+function materialSection(title, items) {
+  if (!items.length) return '';
+  return `
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-4">
+      <div class="px-4 py-3 bg-gray-50 border-b border-gray-100">
+        <span class="text-sm font-semibold text-gray-700">${title}（${items.length}种）</span>
+      </div>
+      <table class="w-full text-sm">
+        <thead><tr class="border-b border-gray-100">
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">名称</th>
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">颜色</th>
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">规格</th>
+          <th class="text-right px-4 py-2.5 text-xs text-gray-500 font-medium">用量</th>
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">供应商</th>
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">备注</th>
+          <th class="px-4 py-2.5"></th>
+        </tr></thead>
+        <tbody>${items.map(m => `
+          <tr class="border-b border-gray-50 hover:bg-gray-50 group">
+            <td class="px-4 py-2.5 font-medium text-gray-800">${m.name}</td>
+            <td class="px-4 py-2.5 text-gray-600">${m.color||'—'}</td>
+            <td class="px-4 py-2.5 text-gray-600 text-xs">${m.spec||'—'}</td>
+            <td class="px-4 py-2.5 text-right text-gray-700 font-mono">${m.quantity||'—'} ${m.unit||''}</td>
+            <td class="px-4 py-2.5 text-gray-600">${m.supplier||'—'}</td>
+            <td class="px-4 py-2.5 text-gray-500 text-xs">${m.notes||'—'}</td>
+            <td class="px-4 py-2.5">
+              <div class="opacity-0 group-hover:opacity-100 flex items-center gap-2">
+                <button onclick="editMaterial('${m.id}')" class="text-indigo-500 hover:text-indigo-700 text-xs">编辑</button>
+                <button onclick="deleteMaterial('${m.id}')" class="text-red-400 hover:text-red-600 text-xs">删除</button>
+              </div>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderFiles() {
+  const el = document.getElementById('tab-files');
+  const files = DB.getFilesByDesign(designId);
+  el.innerHTML = `
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="font-semibold text-gray-900">纸样资料</h2>
+      <button onclick="openModal('modal-file')" class="inline-flex items-center gap-1.5 bg-indigo-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-indigo-700">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>上传文件
+      </button>
+    </div>
+    ${files.length ? `
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <table class="w-full text-sm">
+        <thead><tr class="border-b border-gray-100 bg-gray-50">
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">文件名</th>
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">类型</th>
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">版本</th>
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">上传日期</th>
+          <th class="text-left px-4 py-2.5 text-xs text-gray-500 font-medium">备注</th>
+          <th class="px-4 py-2.5"></th>
+        </tr></thead>
+        <tbody>${files.map(f => `
+          <tr class="border-b border-gray-50 hover:bg-gray-50 group">
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-indigo-50 rounded flex items-center justify-center flex-shrink-0">
+                  <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </div>
+                <span class="font-medium text-gray-800">${f.fileName}</span>
+              </div>
+            </td>
+            <td class="px-4 py-3"><span class="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded">${FILE_TYPES[f.fileType]||f.fileType}</span></td>
+            <td class="px-4 py-3 text-gray-600 font-mono text-xs">${f.version||'—'}</td>
+            <td class="px-4 py-3 text-gray-500 text-xs">${f.createDate}</td>
+            <td class="px-4 py-3 text-gray-500 text-xs">${f.notes||'—'}</td>
+            <td class="px-4 py-3">
+              <div class="opacity-0 group-hover:opacity-100 flex items-center gap-2">
+                <button class="text-indigo-500 hover:text-indigo-700 text-xs">下载</button>
+                <button onclick="deleteFile('${f.id}')" class="text-red-400 hover:text-red-600 text-xs">删除</button>
+              </div>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : `<div class="text-center py-12 text-gray-400 bg-white rounded-xl border border-dashed border-gray-200">
+      <svg class="w-10 h-10 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      <p class="text-sm">暂未上传纸样资料</p>
+    </div>`}`;
+}
+
+function renderSizes() {
+  const el = document.getElementById('tab-sizes');
+  const chart = DB.getSizeChartByDesign(designId);
+  if (!chart) {
+    el.innerHTML = `<div class="text-center py-12 text-gray-400 bg-white rounded-xl border border-dashed border-gray-200">
+      <p class="text-sm">暂未配置尺码表</p>
+      <button onclick="createSizeChart()" class="mt-3 text-sm text-indigo-600 hover:text-indigo-800">点击创建尺码表</button>
+    </div>`; return;
+  }
+  const measureKeys = Object.keys(Object.values(chart.measurements)[0] || {});
+  const keyLabels = { chest:'胸围', shoulder:'肩宽', sleeve:'袖长', length:'衣长', waist:'腰围', hip:'臀围' };
+
+  el.innerHTML = `
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="font-semibold text-gray-900">尺码表</h2>
+      <span class="text-sm text-gray-500">单位：${chart.unit}</span>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <table class="w-full text-sm">
+        <thead><tr class="bg-gray-50 border-b border-gray-100">
+          <th class="text-left px-4 py-3 text-xs text-gray-500 font-medium sticky left-0 bg-gray-50">尺寸部位</th>
+          ${chart.sizes.map(s => `<th class="px-4 py-3 text-xs font-semibold text-gray-700">${s}</th>`).join('')}
+        </tr></thead>
+        <tbody>
+          ${measureKeys.map(k => `
+            <tr class="border-b border-gray-50">
+              <td class="px-4 py-2.5 text-gray-600 font-medium text-xs">${keyLabels[k]||k}</td>
+              ${chart.sizes.map(s => `<td class="px-4 py-2.5 text-center font-mono text-gray-800">${chart.measurements[s]?.[k]||'—'}</td>`).join('')}
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      ${chart.notes ? `<div class="px-4 py-3 bg-amber-50 border-t border-amber-100 text-xs text-amber-700">备注：${chart.notes}</div>` : ''}
+    </div>`;
+}
+
+function renderPattern() {
+  const el = document.getElementById('tab-pattern');
+  const orders = DB.getPatternOrdersByDesign(designId);
+  if (!orders.length) {
+    el.innerHTML = `<div class="text-center py-12 text-gray-400 bg-white rounded-xl border border-dashed border-gray-200">
+      <p class="text-sm mb-3">暂未生成版单</p>
+      ${design.status==='draft'?`<button onclick="openGenOrderModal()" class="text-sm text-indigo-600 hover:text-indigo-800">点击生成版单</button>`:''}
+    </div>`; return;
+  }
+  el.innerHTML = orders.map(order => {
+    const nodes = DB.getNodesByOrder(order.id);
+    const pct = nodeProgress(nodes);
+    return `
+    <div class="bg-white rounded-xl border border-gray-200 p-5 mb-4">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <span class="font-semibold text-gray-900">${order.orderNo}</span>
+          ${badge(ORDER_STATUS, order.status)}
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-sm text-gray-500">预计 ${order.expectedDate}</span>
+          <a href="pattern-assign.html?orderId=${order.id}" class="text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-2.5 py-1 rounded-lg">管理指派</a>
+        </div>
+      </div>
+      <div class="mb-3">
+        <div class="flex justify-between text-xs text-gray-500 mb-1"><span>整体进度</span><span>${pct}%</span></div>
+        ${progressBar(pct)}
+      </div>
+      <div class="space-y-2 mt-4">
+        ${nodes.map(n => {
+          const assignee = DB.getUserById(n.assigneeId);
+          const reports = DB.getReportsByNode(n.id);
+          return `
+          <div class="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0">
+            <div class="w-2 h-2 rounded-full flex-shrink-0 ${NODE_STATUS[n.status]?.dot||'bg-gray-300'}"></div>
+            <span class="text-sm font-medium text-gray-700 w-12">${NODE_TYPES[n.nodeType]||n.nodeType}</span>
+            ${badge(NODE_STATUS, n.status)}
+            <div class="flex items-center gap-1.5 ml-2">
+              ${avatar(assignee,'xs')}
+              <span class="text-xs text-gray-500">${assignee?.name||'未指派'}</span>
+            </div>
+            <span class="text-xs text-gray-400 ml-auto">计划 ${n.plannedDate||'—'}</span>
+            ${n.actualDate?`<span class="text-xs text-green-600">实际 ${n.actualDate}</span>`:''}
+            ${reports.length?`<span class="text-xs text-blue-600">${reports.length}条汇报</span>`:''}
+          </div>`;
+        }).join('')}
+      </div>
+      ${order.notes?`<p class="mt-3 text-xs text-gray-500 bg-gray-50 px-3 py-2 rounded-lg">备注：${order.notes}</p>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderReviews() {
+  const el = document.getElementById('tab-reviews');
+  const orders = DB.getPatternOrdersByDesign(designId);
+  const allReviews = orders.flatMap(o => DB.getReviewsByOrder(o.id));
+
+  el.innerHTML = `
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="font-semibold text-gray-900">审版记录</h2>
+    </div>
+    ${allReviews.length ? `
+    <div class="space-y-3">
+      ${allReviews.map(r => {
+        const reviewer = DB.getUserById(r.reviewerId);
+        return `
+        <div class="bg-white rounded-xl border ${r.result==='approved'?'border-green-200 bg-green-50/30':'border-amber-200 bg-amber-50/30'} p-4">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              ${avatar(reviewer,'xs')}
+              <span class="text-sm font-medium text-gray-800">${reviewer?.name}</span>
+              <span class="text-xs text-gray-400">${r.createDate}</span>
+            </div>
+            <span class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg ${r.result==='approved'?'bg-green-100 text-green-700':'bg-amber-100 text-amber-700'}">
+              ${r.result==='approved'?'✓ 审版通过':'↩ 需要修版'}
+            </span>
+          </div>
+          <p class="text-sm text-gray-700 leading-relaxed">${r.comments}</p>
+        </div>`;
+      }).join('')}
+    </div>` : `<div class="text-center py-12 text-gray-400 bg-white rounded-xl border border-dashed border-gray-200"><p class="text-sm">暂无审版记录</p></div>`}`;
+}
+
+function renderProduction() {
+  const el = document.getElementById('tab-production');
+  const prodOrders = DB.getProductionByDesign(designId);
+  el.innerHTML = `
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="font-semibold text-gray-900">生产信息</h2>
+      ${design.status==='approved'?`<a href="production-ready.html" class="text-sm text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-3 py-1.5 rounded-lg">转生产单</a>`:''}
+    </div>
+    ${prodOrders.length ? prodOrders.map(o => {
+      const assignee = DB.getUserById(o.assigneeId);
+      const progList = DB.getProgressByOrder(o.id);
+      return `
+      <div class="bg-white rounded-xl border border-gray-200 p-5 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <span class="font-semibold text-gray-900">${o.orderNo}</span>
+            ${badge(PRODUCTION_STATUS, o.status)}
+          </div>
+          <a href="production.html" class="text-xs text-indigo-600 hover:text-indigo-800">查看详情</a>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4 text-sm">
+          <div><p class="text-xs text-gray-500 mb-0.5">工厂</p><p class="font-medium">${o.factory}</p></div>
+          <div><p class="text-xs text-gray-500 mb-0.5">跟单负责人</p>
+            <div class="flex items-center gap-1">${avatar(assignee,'xs')}<span>${assignee?.name||'—'}</span></div>
+          </div>
+          <div><p class="text-xs text-gray-500 mb-0.5">生产数量</p><p class="font-medium">${o.quantity} 件</p></div>
+          <div><p class="text-xs text-gray-500 mb-0.5">预计交期</p><p class="font-medium">${o.plannedDelivery}</p></div>
+        </div>
+        ${o.colorBreakdown?`<p class="text-xs text-gray-500 mb-3">颜色分配：${o.colorBreakdown}</p>`:''}
+        ${progList.length?`
+        <div class="border-t border-gray-100 pt-3">
+          <p class="text-xs font-medium text-gray-500 mb-2">最新跟进记录</p>
+          ${progList.slice(-2).map(p=>`<div class="flex gap-2 text-xs text-gray-600 py-1.5 border-b border-gray-50 last:border-0">
+            <span class="bg-gray-100 text-gray-600 px-1.5 rounded flex-shrink-0">${p.stage}</span>
+            <span class="flex-1">${p.content}</span>
+            <span class="text-gray-400 flex-shrink-0">${p.createDate}</span>
+          </div>`).join('')}
+        </div>`:''}
+      </div>`;
+    }).join('') : `<div class="text-center py-12 text-gray-400 bg-white rounded-xl border border-dashed border-gray-200"><p class="text-sm">暂无生产单</p></div>`}`;
+}
+
+// ── Actions ─────────────────────────────────────────────────────────────────
+function openGenOrderModal() {
+  const orders = DB.getPatternOrders();
+  const nextNo = `PO2026-${String(orders.length + 1).padStart(3,'0')}`;
+  document.getElementById('gen-order-no').value = nextNo;
+  openModal('modal-gen-order');
+}
+function genPatternOrder() {
+  const form = document.getElementById('form-gen-order');
+  const data = Object.fromEntries(new FormData(form));
+  DB.savePatternOrder({ designId, orderNo: data.orderNo, status: 'pending', expectedDate: data.expectedDate, notes: data.notes });
+  DB.saveDesign({ ...design, status: 'in_pattern' });
+  design = DB.getDesignById(designId);
+  closeModal('modal-gen-order');
+  renderHeader();
+  switchTab('pattern');
+  toast('版单生成成功，请指派任务节点');
+}
+
+function openMaterialModal(id) {
+  const form = document.getElementById('form-material');
+  form.reset();
+  if (id) {
+    const m = DB.getMaterials().find(x => x.id === id);
+    if (m) { Object.entries(m).forEach(([k,v]) => { const el = form.elements[k]; if(el) el.value = v; }); }
+    document.getElementById('modal-material-title').textContent = '编辑面辅料';
+  } else {
+    document.getElementById('modal-material-title').textContent = '新增面辅料';
+  }
+  openModal('modal-material');
+}
+function editMaterial(id) { openMaterialModal(id); }
+function saveMaterialForm() {
+  const form = document.getElementById('form-material');
+  const data = Object.fromEntries(new FormData(form));
+  if (!data.name.trim()) { toast('名称为必填项', 'error'); return; }
+  DB.saveMaterial({ ...data, designId, quantity: parseFloat(data.quantity)||0 });
+  closeModal('modal-material');
+  renderMaterials();
+  toast('保存成功');
+}
+function deleteMaterial(id) {
+  if (!confirm('确认删除该面辅料？')) return;
+  DB.deleteMaterial(id); renderMaterials(); toast('已删除');
+}
+function saveFileForm() {
+  const form = document.getElementById('form-file');
+  const data = Object.fromEntries(new FormData(form));
+  if (!data.fileName.trim()) { toast('文件名为必填项', 'error'); return; }
+  DB.savePatternFile({ ...data, designId, url: '#' });
+  closeModal('modal-file');
+  form.reset();
+  renderFiles();
+  toast('文件记录已添加');
+}
+function deleteFile(id) {
+  if (!confirm('确认删除该文件记录？')) return;
+  DB.deletePatternFile(id); renderFiles(); toast('已删除');
+}
+function createSizeChart() {
+  DB.saveSizeChart({
+    designId,
+    sizes: ['S','M','L','XL'],
+    measurements: { S:{chest:88,shoulder:38,sleeve:60,length:60}, M:{chest:92,shoulder:39,sleeve:61,length:62}, L:{chest:96,shoulder:40,sleeve:62,length:63}, XL:{chest:100,shoulder:41,sleeve:63,length:64} },
+    unit: 'cm', notes: ''
+  });
+  renderSizes();
+  toast('尺码表已创建，请根据实际情况调整数据');
+}
+</script>
+</body>
+</html>

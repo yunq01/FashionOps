@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>版单进度 - FashionOps</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+<div class="flex h-screen overflow-hidden">
+  <aside id="sidebar" class="w-56 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40 flex-shrink-0"></aside>
+  <div class="ml-56 flex-1 flex flex-col overflow-hidden">
+
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+      <div>
+        <h1 class="text-xl font-bold text-gray-900">版单进度管理</h1>
+        <p class="text-sm text-gray-500 mt-0.5">追踪所有版单的节点进度与状态</p>
+      </div>
+    </header>
+
+    <!-- Filters -->
+    <div class="px-6 py-3 bg-white border-b border-gray-100 flex items-center gap-3 flex-shrink-0">
+      <div class="relative flex-1 max-w-xs">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input id="filter-search" type="text" placeholder="搜索版单号/款名…" oninput="renderList()" class="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+      <select id="filter-status" onchange="renderList()" class="border border-gray-200 rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+        <option value="">全部状态</option>
+        <option value="pending">待指派</option>
+        <option value="in_progress">进行中</option>
+        <option value="reviewing">待审版</option>
+        <option value="confirmed">已确认</option>
+      </select>
+      <select id="filter-designer" onchange="renderList()" class="border border-gray-200 rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+        <option value="">全部设计师</option>
+      </select>
+    </div>
+
+    <!-- Table -->
+    <div class="flex-1 overflow-y-auto p-6">
+      <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-100">
+              <th class="text-left px-4 py-3 text-xs font-medium text-gray-500">版单号</th>
+              <th class="text-left px-4 py-3 text-xs font-medium text-gray-500">款式</th>
+              <th class="text-left px-4 py-3 text-xs font-medium text-gray-500">设计师</th>
+              <th class="text-left px-4 py-3 text-xs font-medium text-gray-500">创建日期</th>
+              <th class="text-left px-4 py-3 text-xs font-medium text-gray-500">预计完成</th>
+              <th class="text-left px-4 py-3 text-xs font-medium text-gray-500">节点进度</th>
+              <th class="text-left px-4 py-3 text-xs font-medium text-gray-500">状态</th>
+              <th class="text-left px-4 py-3 text-xs font-medium text-gray-500">操作</th>
+            </tr>
+          </thead>
+          <tbody id="order-list"></tbody>
+        </table>
+        <div id="empty-state" class="hidden text-center py-16 text-gray-400">
+          <p class="text-sm">暂无版单</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/app.js"></script>
+<script>
+function pageInit() {
+  const designers = DB.getUsers().filter(u => u.role === 'designer');
+  const sel = document.getElementById('filter-designer');
+  designers.forEach(u => { const o = document.createElement('option'); o.value = u.id; o.textContent = u.name; sel.appendChild(o); });
+  renderList();
+}
+
+function renderList() {
+  const q       = document.getElementById('filter-search').value.toLowerCase();
+  const status  = document.getElementById('filter-status').value;
+  const desig   = document.getElementById('filter-designer').value;
+
+  let orders = DB.getPatternOrders();
+  let list = orders.map(o => {
+    const design = DB.getDesignById(o.designId) || {};
+    return { ...o, design };
+  });
+  if (q)      list = list.filter(o => o.orderNo.toLowerCase().includes(q) || (o.design.styleName||'').toLowerCase().includes(q));
+  if (status) list = list.filter(o => o.status === status);
+  if (desig)  list = list.filter(o => o.design.designerId === desig);
+
+  const tbody = document.getElementById('order-list');
+  const empty = document.getElementById('empty-state');
+
+  if (!list.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+
+  tbody.innerHTML = list.map(o => {
+    const design  = o.design;
+    const designer= DB.getUserById(design.designerId);
+    const nodes   = DB.getNodesByOrder(o.id);
+    const pct     = nodeProgress(nodes);
+    const doneCount = nodes.filter(n=>n.status==='done').length;
+    const hasDelayed = nodes.some(n=>n.status==='delayed');
+    const inProgress = nodes.find(n=>n.status==='in_progress');
+
+    // Node dots visualization
+    const nodeDots = nodes.map(n => {
+      const colors = { done:'bg-green-400', in_progress:'bg-blue-400', delayed:'bg-red-400', pending:'bg-gray-200' };
+      return `<div class="w-2.5 h-2.5 rounded-full ${colors[n.status]||'bg-gray-200'}" title="${NODE_TYPES[n.nodeType]||n.nodeType}: ${NODE_STATUS[n.status]?.label||n.status}"></div>`;
+    }).join('');
+
+    const isOverdue = o.expectedDate && o.expectedDate < '2026-05-04' && o.status !== 'confirmed';
+
+    return `
+    <tr class="border-b border-gray-50 hover:bg-gray-50/50 cursor-pointer" onclick="goTo('pattern-assign.html',{orderId:'${o.id}'})">
+      <td class="px-4 py-3">
+        <div class="font-mono text-sm font-medium text-gray-800">${o.orderNo}</div>
+        ${hasDelayed?`<span class="text-xs text-red-500">有节点延误</span>`:''}
+      </td>
+      <td class="px-4 py-3">
+        <a href="design-detail.html?id=${design.id}" onclick="event.stopPropagation()" class="hover:text-indigo-600">
+          <div class="font-medium text-gray-800 text-sm">${design.styleName||'—'}</div>
+          <div class="text-xs text-gray-400 font-mono">${design.styleNo||'—'}</div>
+        </a>
+      </td>
+      <td class="px-4 py-3">
+        <div class="flex items-center gap-1.5">
+          ${avatar(designer,'xs')}
+          <span class="text-sm text-gray-600">${designer?.name||'—'}</span>
+        </div>
+      </td>
+      <td class="px-4 py-3 text-sm text-gray-500">${o.createDate}</td>
+      <td class="px-4 py-3 text-sm ${isOverdue?'text-red-500 font-medium':'text-gray-500'}">${o.expectedDate||'—'}${isOverdue?' ⚠':''}
+      </td>
+      <td class="px-4 py-3">
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center gap-1.5">
+            ${nodeDots}
+            <span class="text-xs text-gray-500 ml-1">${doneCount}/${nodes.length}</span>
+          </div>
+          <div class="w-28">${progressBar(pct)}</div>
+          ${inProgress?`<span class="text-xs text-blue-600">当前：${NODE_TYPES[inProgress.nodeType]}</span>`:''}
+        </div>
+      </td>
+      <td class="px-4 py-3">${badge(ORDER_STATUS, o.status)}</td>
+      <td class="px-4 py-3">
+        <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+          <a href="pattern-assign.html?orderId=${o.id}" class="text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-2 py-1 rounded">指派管理</a>
+          ${o.status==='reviewing'?`<a href="review.html" class="text-xs text-amber-600 hover:text-amber-800 border border-amber-200 px-2 py-1 rounded">去审版</a>`:''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设计款管理 - FashionOps</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+<div class="flex h-screen overflow-hidden">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="w-56 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40 flex-shrink-0"></aside>
+
+  <!-- Main -->
+  <div class="ml-56 flex-1 flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+      <div>
+        <h1 class="text-xl font-bold text-gray-900">设计款管理</h1>
+        <p class="text-sm text-gray-500 mt-0.5">管理所有在开发款式，追踪版单及生产状态</p>
+      </div>
+      <button onclick="openModal('modal-new-design')" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        新建款式
+      </button>
+    </header>
+
+    <!-- Stats -->
+    <div id="stats-bar" class="px-6 py-4 bg-white border-b border-gray-100 flex gap-4 flex-shrink-0"></div>
+
+    <!-- Filters -->
+    <div class="px-6 py-3 bg-white border-b border-gray-100 flex items-center gap-3 flex-shrink-0">
+      <div class="relative flex-1 max-w-xs">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input id="filter-search" type="text" placeholder="搜索款号/款名…" oninput="renderList()" class="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+      <select id="filter-season" onchange="renderList()" class="border border-gray-200 rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+        <option value="">全部季节</option>
+      </select>
+      <select id="filter-status" onchange="renderList()" class="border border-gray-200 rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+        <option value="">全部状态</option>
+        <option value="draft">草稿</option>
+        <option value="in_pattern">进版单</option>
+        <option value="reviewing">审版中</option>
+        <option value="approved">审版通过</option>
+        <option value="production">生产中</option>
+        <option value="done">已完成</option>
+      </select>
+      <select id="filter-designer" onchange="renderList()" class="border border-gray-200 rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+        <option value="">全部设计师</option>
+      </select>
+      <select id="filter-category" onchange="renderList()" class="border border-gray-200 rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+        <option value="">全部品类</option>
+      </select>
+    </div>
+
+    <!-- List -->
+    <div class="flex-1 overflow-y-auto p-6">
+      <div id="design-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      <div id="empty-state" class="hidden text-center py-20 text-gray-400">
+        <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <p class="text-sm">暂无符合条件的款式</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 新建款式 -->
+<div id="modal-new-design" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">新建款式</h2>
+      <button onclick="closeModal('modal-new-design')" class="text-gray-400 hover:text-gray-600">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="form-new-design" class="px-6 py-4 space-y-4">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">款号 <span class="text-red-500">*</span></label>
+          <input name="styleNo" required placeholder="如 FW2026-007" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">款名 <span class="text-red-500">*</span></label>
+          <input name="styleName" required placeholder="如 都市通勤夹克" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">季节</label>
+          <select name="season" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+            <option>2026FW</option><option>2026SS</option><option>2027FW</option><option>2027SS</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">品类</label>
+          <select name="category" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+            <option>外套</option><option>上衣</option><option>裤装</option><option>裙装</option><option>连衣裙</option><option>内搭</option><option>配件</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">色彩方案（逗号分隔）</label>
+        <input name="colorways" placeholder="黑色, 藏蓝, 深灰" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">设计说明</label>
+        <textarea name="description" rows="3" placeholder="款式设计思路、风格定位、工艺要点…" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"></textarea>
+      </div>
+    </form>
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100">
+      <button onclick="closeModal('modal-new-design')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="submitNewDesign()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg transition-colors">创建款式</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/app.js"></script>
+<script>
+function pageInit() {
+  // Populate filter dropdowns
+  const seasons = [...new Set(DB.getDesigns().map(d => d.season))].sort();
+  const sel = document.getElementById('filter-season');
+  seasons.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+
+  CATEGORY_LIST.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    document.getElementById('filter-category').appendChild(o);
+  });
+
+  const designers = DB.getUsers().filter(u => u.role === 'designer');
+  designers.forEach(u => {
+    const o = document.createElement('option');
+    o.value = u.id; o.textContent = u.name;
+    document.getElementById('filter-designer').appendChild(o);
+  });
+
+  renderStats();
+  renderList();
+}
+
+function renderStats() {
+  const designs = DB.getDesigns();
+  const stats = [
+    { label:'全部款式', value: designs.length,                                 color:'text-gray-900',   bg:'bg-gray-50' },
+    { label:'进版单',   value: designs.filter(d=>d.status==='in_pattern').length, color:'text-blue-700',   bg:'bg-blue-50' },
+    { label:'审版中',   value: designs.filter(d=>d.status==='reviewing').length,  color:'text-amber-700',  bg:'bg-amber-50' },
+    { label:'审版通过', value: designs.filter(d=>d.status==='approved').length,   color:'text-green-700',  bg:'bg-green-50' },
+    { label:'生产中',   value: designs.filter(d=>d.status==='production').length, color:'text-purple-700', bg:'bg-purple-50' },
+  ];
+  document.getElementById('stats-bar').innerHTML = stats.map(s =>
+    `<div class="${s.bg} px-4 py-2 rounded-lg flex items-center gap-3 border border-gray-100">
+       <span class="text-2xl font-bold ${s.color}">${s.value}</span>
+       <span class="text-sm text-gray-500">${s.label}</span>
+     </div>`
+  ).join('');
+}
+
+function renderList() {
+  const q      = document.getElementById('filter-search').value.toLowerCase();
+  const season = document.getElementById('filter-season').value;
+  const status = document.getElementById('filter-status').value;
+  const desig  = document.getElementById('filter-designer').value;
+  const cat    = document.getElementById('filter-category').value;
+
+  let list = DB.getDesigns();
+  if (q)      list = list.filter(d => d.styleNo.toLowerCase().includes(q) || d.styleName.toLowerCase().includes(q));
+  if (season) list = list.filter(d => d.season === season);
+  if (status) list = list.filter(d => d.status === status);
+  if (desig)  list = list.filter(d => d.designerId === desig);
+  if (cat)    list = list.filter(d => d.category === cat);
+
+  const el = document.getElementById('design-list');
+  const empty = document.getElementById('empty-state');
+
+  if (!list.length) { el.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+
+  el.innerHTML = list.map(d => {
+    const designer = DB.getUserById(d.designerId);
+    const orders = DB.getPatternOrdersByDesign(d.id);
+    const latestOrder = orders[orders.length - 1];
+    const nodes = latestOrder ? DB.getNodesByOrder(latestOrder.id) : [];
+    const pct = nodeProgress(nodes);
+    const colorHue = { '外套':'indigo', '上衣':'sky', '裤装':'violet', '裙装':'pink', '连衣裙':'rose', '内搭':'teal', '配件':'amber' }[d.category] || 'indigo';
+
+    return `
+    <div onclick="goTo('design-detail.html',{id:'${d.id}'})" class="bg-white rounded-xl border border-gray-200 hover:border-indigo-300 hover:shadow-md transition-all cursor-pointer group overflow-hidden">
+      <!-- Style thumbnail -->
+      <div class="h-32 bg-gradient-to-br from-${colorHue}-50 to-${colorHue}-100 flex items-center justify-center relative">
+        <div class="text-center">
+          <p class="text-3xl font-black text-${colorHue}-200 tracking-tight">${d.category[0]}</p>
+          <p class="text-xs text-${colorHue}-400 mt-1 font-medium">${d.season}</p>
+        </div>
+        <div class="absolute top-3 right-3">${badge(DESIGN_STATUS, d.status)}</div>
+        <div class="absolute top-3 left-3 text-xs font-mono text-${colorHue}-400 font-medium">${d.styleNo}</div>
+      </div>
+      <!-- Info -->
+      <div class="p-4">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <h3 class="font-semibold text-gray-900 text-sm group-hover:text-indigo-700 transition-colors leading-tight">${d.styleName}</h3>
+          <span class="text-xs text-gray-400 flex-shrink-0">${d.category}</span>
+        </div>
+        <p class="text-xs text-gray-500 line-clamp-2 mb-3 leading-relaxed">${d.description || '暂无说明'}</p>
+        <!-- Colors -->
+        ${d.colorways && d.colorways.length ? `<div class="flex flex-wrap gap-1 mb-3">${d.colorways.map(c=>`<span class="text-xs bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">${c}</span>`).join('')}</div>` : ''}
+        <!-- Progress -->
+        ${latestOrder ? `
+          <div class="mb-3">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-xs text-gray-500">版单进度</span>
+              <span class="text-xs font-medium text-gray-700">${pct}%</span>
+            </div>
+            ${progressBar(pct)}
+          </div>` : ''}
+        <!-- Footer -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            ${avatar(designer, 'xs')}
+            <span class="text-xs text-gray-500">${designer.name||'—'}</span>
+          </div>
+          <span class="text-xs text-gray-400">${d.createDate}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function submitNewDesign() {
+  const form = document.getElementById('form-new-design');
+  const data = Object.fromEntries(new FormData(form));
+  if (!data.styleNo.trim() || !data.styleName.trim()) { toast('款号和款名为必填项', 'error'); return; }
+  const user = DB.getCurrentUser();
+  DB.saveDesign({
+    styleNo: data.styleNo.trim(),
+    styleName: data.styleName.trim(),
+    designerId: user.id,
+    season: data.season,
+    category: data.category,
+    description: data.description.trim(),
+    colorways: data.colorways ? data.colorways.split(/[,，]/).map(s=>s.trim()).filter(Boolean) : [],
+    tags: [],
+    status: 'draft',
+  });
+  closeModal('modal-new-design');
+  form.reset();
+  renderStats();
+  renderList();
+  toast('款式创建成功');
+}
+</script>
+</body>
+</html>

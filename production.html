@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生产监控 - FashionOps</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+<div class="flex h-screen overflow-hidden">
+  <aside id="sidebar" class="w-56 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40 flex-shrink-0"></aside>
+  <div class="ml-56 flex-1 flex flex-col overflow-hidden">
+
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+      <div>
+        <h1 class="text-xl font-bold text-gray-900">生产进度监控</h1>
+        <p class="text-sm text-gray-500 mt-0.5">追踪所有生产单状态，实时跟进工厂进度</p>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <div id="prod-stats" class="px-6 py-4 bg-white border-b border-gray-100 flex gap-4 flex-shrink-0"></div>
+
+    <!-- Filters -->
+    <div class="px-6 py-3 bg-white border-b border-gray-100 flex items-center gap-3 flex-shrink-0">
+      <select id="filter-status" onchange="renderList()" class="border border-gray-200 rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+        <option value="">全部状态</option>
+        <option value="pending">待安排</option>
+        <option value="in_production">生产中</option>
+        <option value="shipped">已出货</option>
+        <option value="done">已完成</option>
+      </select>
+      <select id="filter-assignee" onchange="renderList()" class="border border-gray-200 rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white">
+        <option value="">全部跟单</option>
+      </select>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-6">
+      <div id="prod-list" class="space-y-4"></div>
+      <div id="empty-state" class="hidden text-center py-20 text-gray-400">
+        <p class="text-sm">暂无生产单</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 跟进进度 -->
+<div id="modal-progress" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      <div>
+        <h2 class="font-semibold text-gray-900">跟进生产进度</h2>
+        <p id="progress-order-label" class="text-xs text-gray-500 mt-0.5"></p>
+      </div>
+      <button onclick="closeModal('modal-progress')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div class="px-6 py-4 space-y-4">
+      <input type="hidden" id="progress-order-id">
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">生产阶段</label>
+        <select id="progress-stage" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+          <option>备料</option><option>裁剪</option><option>缝制</option><option>后整</option><option>包装</option><option>出货</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">跟进内容 *</label>
+        <textarea id="progress-content" rows="4" placeholder="描述当前生产进度、数量、质量情况，以及下一步计划…" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">同时更新订单状态</label>
+        <select id="progress-order-status" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+          <option value="">不更改</option>
+          <option value="in_production">生产中</option>
+          <option value="shipped">已出货</option>
+          <option value="done">已完成</option>
+        </select>
+      </div>
+    </div>
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100">
+      <button onclick="closeModal('modal-progress')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="submitProgress()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">提交跟进</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 查看跟进记录 -->
+<div id="modal-timeline" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
+      <h2 class="font-semibold text-gray-900" id="timeline-title">生产跟进记录</h2>
+      <button onclick="closeModal('modal-timeline')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div id="timeline-content" class="flex-1 overflow-y-auto px-6 py-4"></div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/app.js"></script>
+<script>
+function pageInit() {
+  const assignees = DB.getUsers().filter(u => u.role === 'factory_manager');
+  const sel = document.getElementById('filter-assignee');
+  assignees.forEach(u => { const o = document.createElement('option'); o.value = u.id; o.textContent = u.name; sel.appendChild(o); });
+  renderStats();
+  renderList();
+}
+
+function renderStats() {
+  const orders = DB.getProductionOrders();
+  document.getElementById('prod-stats').innerHTML = [
+    { label:'全部生产单', v: orders.length,                                          color:'text-gray-900',   bg:'bg-gray-50' },
+    { label:'待安排',     v: orders.filter(o=>o.status==='pending').length,       color:'text-gray-700',   bg:'bg-gray-50' },
+    { label:'生产中',     v: orders.filter(o=>o.status==='in_production').length, color:'text-blue-700',   bg:'bg-blue-50' },
+    { label:'已出货',     v: orders.filter(o=>o.status==='shipped').length,       color:'text-indigo-700', bg:'bg-indigo-50' },
+    { label:'已完成',     v: orders.filter(o=>o.status==='done').length,          color:'text-green-700',  bg:'bg-green-50' },
+  ].map(s=>`<div class="${s.bg} px-4 py-2 rounded-lg flex items-center gap-3 border border-gray-100">
+    <span class="text-2xl font-bold ${s.color}">${s.v}</span>
+    <span class="text-sm text-gray-500">${s.label}</span>
+  </div>`).join('');
+}
+
+function renderList() {
+  const filterStatus   = document.getElementById('filter-status').value;
+  const filterAssignee = document.getElementById('filter-assignee').value;
+
+  let orders = DB.getProductionOrders();
+  if (filterStatus)   orders = orders.filter(o => o.status === filterStatus);
+  if (filterAssignee) orders = orders.filter(o => o.assigneeId === filterAssignee);
+
+  const el    = document.getElementById('prod-list');
+  const empty = document.getElementById('empty-state');
+
+  if (!orders.length) { el.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+
+  el.innerHTML = orders.map(o => {
+    const design   = DB.getDesignById(o.designId) || {};
+    const assignee = DB.getUserById(o.assigneeId);
+    const progList = DB.getProgressByOrder(o.id);
+    const lastProg = progList[progList.length - 1];
+
+    // Stage progress visualization
+    const stages = PRODUCTION_STAGES;
+    const currentStageIdx = lastProg ? stages.indexOf(lastProg.stage) : -1;
+    const isOverdue = o.plannedDelivery && o.plannedDelivery < '2026-05-04' && o.status !== 'done' && o.status !== 'shipped';
+    const currentUser = DB.getCurrentUser();
+    const canReport = o.assigneeId === currentUser.id;
+
+    return `
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <!-- Header -->
+      <div class="flex items-start justify-between mb-4">
+        <div class="flex items-start gap-4">
+          <div class="w-14 h-14 bg-gradient-to-br from-purple-50 to-indigo-100 rounded-xl flex items-center justify-center flex-shrink-0">
+            <span class="text-2xl font-black text-purple-300">${(design.category||'?')[0]}</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 mb-0.5">
+              <h3 class="font-bold text-gray-900">${design.styleName||'—'}</h3>
+              <span class="text-xs font-mono text-gray-400">${design.styleNo||''}</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm text-gray-500 mb-1">
+              <span class="font-mono">${o.orderNo}</span>
+              ${badge(PRODUCTION_STATUS, o.status)}
+            </div>
+            <div class="flex items-center gap-4 text-xs text-gray-400">
+              <span>工厂：<strong class="text-gray-700">${o.factory}</strong></span>
+              <span>数量：<strong class="text-gray-700">${o.quantity}件</strong></span>
+              <span class="${isOverdue?'text-red-500 font-medium':''}">交期：${o.plannedDelivery} ${isOverdue?'⚠ 已逾期':''}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          ${canReport ? `<button onclick="openProgressModal('${o.id}','${o.orderNo}')" class="text-sm text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-3 py-1.5 rounded-lg">新增跟进</button>` : ''}
+          <button onclick="viewTimeline('${o.id}','${design.styleName||''} ${o.orderNo}')" class="text-sm text-gray-500 hover:text-gray-700 border border-gray-200 px-3 py-1.5 rounded-lg">查看记录</button>
+        </div>
+      </div>
+
+      <!-- Stage pipeline -->
+      <div class="flex items-center gap-1 mb-4">
+        ${stages.map((s, i) => {
+          const done    = i <= currentStageIdx;
+          const current = i === currentStageIdx;
+          return `<div class="flex items-center gap-1 ${i<stages.length-1?'flex-1':''}">
+            <div class="flex flex-col items-center gap-0.5 ${i<stages.length-1?'':''}">
+              <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0
+                ${current?'bg-blue-500 text-white ring-2 ring-blue-200':done?'bg-green-500 text-white':'bg-gray-100 text-gray-400'}">
+                ${done && !current ? '✓' : i+1}
+              </div>
+              <span class="text-xs ${current?'text-blue-600 font-medium':done?'text-green-600':'text-gray-400'} whitespace-nowrap">${s}</span>
+            </div>
+            ${i<stages.length-1?`<div class="h-0.5 flex-1 ${i<currentStageIdx?'bg-green-300':i===currentStageIdx?'bg-blue-200':'bg-gray-100'} mb-4"></div>`:''}
+          </div>`;
+        }).join('')}
+      </div>
+
+      <!-- Assignee + Color + Latest update -->
+      <div class="flex items-start justify-between">
+        <div class="flex items-center gap-4 text-sm">
+          <div class="flex items-center gap-1.5">
+            ${avatar(assignee,'xs')}
+            <span class="text-gray-600">${assignee?.name||'—'}</span>
+            <span class="text-gray-400 text-xs">跟单</span>
+          </div>
+          ${o.colorBreakdown?`<span class="text-xs text-gray-500">${o.colorBreakdown}</span>`:''}
+        </div>
+        ${lastProg?`<div class="text-right">
+          <span class="text-xs bg-${currentStageIdx>=0?'blue':'gray'}-50 text-${currentStageIdx>=0?'blue':'gray'}-600 px-2 py-0.5 rounded">${lastProg.stage}</span>
+          <p class="text-xs text-gray-500 mt-1 max-w-xs text-right">${lastProg.content.length>50?lastProg.content.slice(0,50)+'…':lastProg.content}</p>
+          <p class="text-xs text-gray-400">${lastProg.createDate}</p>
+        </div>`:`<span class="text-xs text-gray-400">暂无跟进记录</span>`}
+      </div>
+
+      ${o.notes?`<p class="mt-3 text-xs text-gray-500 bg-gray-50 px-3 py-2 rounded-lg">备注：${o.notes}</p>`:''}
+    </div>`;
+  }).join('');
+}
+
+function openProgressModal(orderId, orderNo) {
+  document.getElementById('progress-order-id').value = orderId;
+  document.getElementById('progress-order-label').textContent = orderNo;
+  document.getElementById('progress-content').value = '';
+  document.getElementById('progress-order-status').value = '';
+  openModal('modal-progress');
+}
+
+function submitProgress() {
+  const orderId   = document.getElementById('progress-order-id').value;
+  const stage     = document.getElementById('progress-stage').value;
+  const content   = document.getElementById('progress-content').value.trim();
+  const newStatus = document.getElementById('progress-order-status').value;
+  if (!content) { toast('请填写跟进内容', 'error'); return; }
+
+  const user = DB.getCurrentUser();
+  DB.saveProductionProgressRecord({ productionOrderId: orderId, reporterId: user.id, stage, content });
+
+  if (newStatus) {
+    const order = DB.getProductionOrderById(orderId);
+    if (order) {
+      DB.saveProductionOrder({ ...order, status: newStatus });
+      if (newStatus === 'done') DB.updateDesignStatus(order.designId, 'done');
+    }
+  }
+  closeModal('modal-progress');
+  renderStats();
+  renderList();
+  toast('跟进记录已提交');
+}
+
+function viewTimeline(orderId, title) {
+  const records  = DB.getProgressByOrder(orderId);
+  document.getElementById('timeline-title').textContent = `${title} — 生产跟进记录`;
+  const el = document.getElementById('timeline-content');
+
+  if (!records.length) {
+    el.innerHTML = '<p class="text-center text-sm text-gray-400 py-8">暂无跟进记录</p>';
+  } else {
+    el.innerHTML = `<div class="relative">
+      <div class="absolute left-4 top-2 bottom-2 w-0.5 bg-gray-200"></div>
+      <div class="space-y-4 pl-10">${records.map((r, i) => {
+        const reporter = DB.getUserById(r.reporterId);
+        const colors = { '备料':'bg-gray-400','裁剪':'bg-blue-400','缝制':'bg-indigo-400','后整':'bg-purple-400','包装':'bg-pink-400','出货':'bg-green-400' };
+        return `<div class="relative">
+          <div class="absolute -left-6 top-1 w-3 h-3 rounded-full ${colors[r.stage]||'bg-gray-400'} border-2 border-white"></div>
+          <div class="bg-white border border-gray-200 rounded-xl p-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-medium px-2 py-0.5 rounded ${colors[r.stage]||'bg-gray-100'} text-white">${r.stage}</span>
+                <div class="flex items-center gap-1">${avatar(reporter,'xs')}<span class="text-xs text-gray-600">${reporter?.name||'—'}</span></div>
+              </div>
+              <span class="text-xs text-gray-400">${r.createDate}</span>
+            </div>
+            <p class="text-sm text-gray-700 leading-relaxed">${r.content}</p>
+          </div>
+        </div>`;
+      }).join('')}</div>
+    </div>`;
+  }
+  openModal('modal-timeline');
+}
+</script>
+</body>
+</html>

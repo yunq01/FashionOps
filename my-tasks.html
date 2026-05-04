@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的任务 - FashionOps</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+<div class="flex h-screen overflow-hidden">
+  <aside id="sidebar" class="w-56 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40 flex-shrink-0"></aside>
+  <div class="ml-56 flex-1 flex flex-col overflow-hidden">
+
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+      <div>
+        <h1 class="text-xl font-bold text-gray-900">我的任务</h1>
+        <p id="subtitle" class="text-sm text-gray-500 mt-0.5"></p>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <div id="task-stats" class="px-6 py-4 bg-white border-b border-gray-100 flex gap-4 flex-shrink-0"></div>
+
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+      <!-- In progress -->
+      <section>
+        <h2 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+          <span class="w-2 h-2 bg-blue-500 rounded-full"></span>进行中
+        </h2>
+        <div id="tasks-in-progress" class="space-y-2"></div>
+      </section>
+
+      <!-- Pending -->
+      <section>
+        <h2 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+          <span class="w-2 h-2 bg-gray-400 rounded-full"></span>待开始
+        </h2>
+        <div id="tasks-pending" class="space-y-2"></div>
+      </section>
+
+      <!-- Delayed -->
+      <section>
+        <h2 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+          <span class="w-2 h-2 bg-red-500 rounded-full"></span>已延误
+        </h2>
+        <div id="tasks-delayed" class="space-y-2"></div>
+      </section>
+
+      <!-- Done -->
+      <section>
+        <h2 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+          <span class="w-2 h-2 bg-green-500 rounded-full"></span>已完成
+          <button onclick="toggleDone()" id="toggle-done-btn" class="text-xs text-gray-400 hover:text-gray-600 ml-1">展开</button>
+        </h2>
+        <div id="tasks-done" class="space-y-2 hidden"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: 汇报进度 -->
+<div id="modal-report" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      <div>
+        <h2 class="font-semibold text-gray-900">汇报进度</h2>
+        <p id="report-node-label" class="text-xs text-gray-500 mt-0.5"></p>
+      </div>
+      <button onclick="closeModal('modal-report')" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+
+    <!-- Previous reports -->
+    <div id="prev-reports" class="px-6 py-3 border-b border-gray-100 max-h-36 overflow-y-auto hidden">
+      <p class="text-xs font-medium text-gray-500 mb-2">历史汇报</p>
+      <div id="prev-reports-list" class="space-y-1.5"></div>
+    </div>
+
+    <div class="px-6 py-4 space-y-4">
+      <input type="hidden" id="report-node-id">
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">汇报内容 *</label>
+        <textarea id="report-content" rows="4" placeholder="请描述当前完成情况、遇到的问题及下一步计划…" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">更新任务状态</label>
+        <div class="flex gap-2">
+          <button onclick="setReportStatus('in_progress')" id="btn-status-in_progress" class="flex-1 border border-gray-200 text-sm py-2 rounded-lg text-gray-600 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-colors">进行中</button>
+          <button onclick="setReportStatus('done')" id="btn-status-done" class="flex-1 border border-gray-200 text-sm py-2 rounded-lg text-gray-600 hover:bg-green-50 hover:border-green-300 hover:text-green-700 transition-colors">标记完成</button>
+          <button onclick="setReportStatus('delayed')" id="btn-status-delayed" class="flex-1 border border-gray-200 text-sm py-2 rounded-lg text-gray-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700 transition-colors">标记延误</button>
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-3 px-6 py-4 border-t border-gray-100">
+      <button onclick="closeModal('modal-report')" class="flex-1 border border-gray-200 text-gray-700 text-sm font-medium py-2 rounded-lg hover:bg-gray-50">取消</button>
+      <button onclick="submitReport()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">提交汇报</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/app.js"></script>
+<script>
+let selectedStatus = '';
+
+function pageInit() {
+  const user = DB.getCurrentUser();
+  document.getElementById('subtitle').textContent = `${user.name} — ${ROLE_LABELS[user.role]||''} · ${user.dept||''}`;
+  renderTasks();
+}
+
+function renderTasks() {
+  const user  = DB.getCurrentUser();
+  const nodes = DB.getNodesByAssignee(user.id);
+
+  const enriched = nodes.map(n => {
+    const order  = DB.getPatternOrderById(n.patternOrderId) || {};
+    const design = DB.getDesignById(order.designId) || {};
+    const reports = DB.getReportsByNode(n.id);
+    return { ...n, order, design, reports };
+  });
+
+  const inProgress = enriched.filter(n => n.status === 'in_progress');
+  const pending    = enriched.filter(n => n.status === 'pending');
+  const delayed    = enriched.filter(n => n.status === 'delayed');
+  const done       = enriched.filter(n => n.status === 'done');
+
+  // Stats
+  document.getElementById('task-stats').innerHTML = [
+    { label:'进行中', v: inProgress.length, color:'text-blue-700',  bg:'bg-blue-50' },
+    { label:'待开始', v: pending.length,    color:'text-gray-700',  bg:'bg-gray-50' },
+    { label:'已延误', v: delayed.length,    color:'text-red-700',   bg:'bg-red-50' },
+    { label:'已完成', v: done.length,       color:'text-green-700', bg:'bg-green-50' },
+  ].map(s=>`<div class="${s.bg} px-4 py-2 rounded-lg flex items-center gap-3 border border-gray-100">
+    <span class="text-2xl font-bold ${s.color}">${s.v}</span>
+    <span class="text-sm text-gray-500">${s.label}</span>
+  </div>`).join('');
+
+  renderSection('tasks-in-progress', inProgress, true);
+  renderSection('tasks-pending',     pending,    true);
+  renderSection('tasks-delayed',     delayed,    true);
+  renderSection('tasks-done',        done,       false);
+}
+
+function renderSection(containerId, tasks, showActions) {
+  const el = document.getElementById(containerId);
+  if (!tasks.length) {
+    el.innerHTML = `<p class="text-sm text-gray-400 py-2 pl-4">暂无任务</p>`;
+    return;
+  }
+  el.innerHTML = tasks.map(n => `
+    <div class="bg-white rounded-xl border border-gray-200 p-4 hover:border-indigo-200 transition-colors">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
+          n.status==='done'?'bg-green-50 text-green-600':n.status==='in_progress'?'bg-blue-50 text-blue-600':n.status==='delayed'?'bg-red-50 text-red-600':'bg-gray-50 text-gray-500'}">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-semibold text-gray-900 text-sm">${NODE_TYPES[n.nodeType]||n.nodeType}</span>
+            ${badge(NODE_STATUS, n.status)}
+            ${n.reports.length?`<span class="text-xs text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded">${n.reports.length}条记录</span>`:''}
+          </div>
+          <p class="text-sm text-gray-600 mb-1">
+            <a href="design-detail.html?id=${n.design.id}" class="hover:text-indigo-600 font-medium">${n.design.styleName||'—'}</a>
+            <span class="text-gray-400 mx-1">·</span>
+            <a href="pattern-assign.html?orderId=${n.order.id}" class="hover:text-indigo-600">${n.order.orderNo||'—'}</a>
+          </p>
+          <div class="flex items-center gap-4 text-xs text-gray-400">
+            <span>计划完成：${n.plannedDate||'—'}</span>
+            ${n.actualDate?`<span class="text-green-600">实际完成：${n.actualDate}</span>`:''}
+            ${n.notes?`<span class="italic">${n.notes}</span>`:''}
+          </div>
+          <!-- Latest report -->
+          ${n.reports.length?`<div class="mt-2 bg-gray-50 rounded-lg px-3 py-2 text-xs text-gray-600">
+            <span class="text-gray-400">${n.reports[n.reports.length-1].createDate}：</span>
+            ${n.reports[n.reports.length-1].content}
+          </div>`:''}
+        </div>
+        ${showActions ? `<div class="flex flex-col gap-1.5 flex-shrink-0">
+          <button onclick="openReportModal('${n.id}','${NODE_TYPES[n.nodeType]||n.nodeType}','${n.order.orderNo||''}')" class="text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-2.5 py-1.5 rounded-lg whitespace-nowrap">汇报进度</button>
+          <a href="pattern-assign.html?orderId=${n.order.id}" class="text-xs text-gray-500 hover:text-gray-700 border border-gray-200 px-2.5 py-1.5 rounded-lg text-center">查看版单</a>
+        </div>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleDone() {
+  const el = document.getElementById('tasks-done');
+  const btn = document.getElementById('toggle-done-btn');
+  el.classList.toggle('hidden');
+  btn.textContent = el.classList.contains('hidden') ? '展开' : '收起';
+}
+
+function openReportModal(nodeId, nodeTitle, orderNo) {
+  selectedStatus = '';
+  document.getElementById('report-node-id').value = nodeId;
+  document.getElementById('report-node-label').textContent = `${nodeTitle} — ${orderNo}`;
+  document.getElementById('report-content').value = '';
+  // Reset buttons
+  ['in_progress','done','delayed'].forEach(s => {
+    document.getElementById(`btn-status-${s}`).className = 'flex-1 border border-gray-200 text-sm py-2 rounded-lg text-gray-600 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-colors';
+  });
+  // Show prev reports
+  const reports = DB.getReportsByNode(nodeId);
+  const prevEl = document.getElementById('prev-reports');
+  if (reports.length) {
+    prevEl.classList.remove('hidden');
+    document.getElementById('prev-reports-list').innerHTML = reports.slice(-3).map(r => {
+      const reporter = DB.getUserById(r.reporterId);
+      return `<div class="text-xs text-gray-600 bg-white rounded px-2 py-1.5 border border-gray-100">
+        <span class="text-gray-400">${r.createDate} ${reporter?.name||''}：</span>${r.content}
+      </div>`;
+    }).join('');
+  } else { prevEl.classList.add('hidden'); }
+  openModal('modal-report');
+}
+
+function setReportStatus(status) {
+  selectedStatus = status;
+  const styles = {
+    in_progress: 'flex-1 border border-blue-400 text-sm py-2 rounded-lg bg-blue-50 text-blue-700 font-medium',
+    done:        'flex-1 border border-green-400 text-sm py-2 rounded-lg bg-green-50 text-green-700 font-medium',
+    delayed:     'flex-1 border border-red-400 text-sm py-2 rounded-lg bg-red-50 text-red-700 font-medium',
+  };
+  const defaults = 'flex-1 border border-gray-200 text-sm py-2 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors';
+  ['in_progress','done','delayed'].forEach(s => {
+    document.getElementById(`btn-status-${s}`).className = s === status ? styles[s] : defaults;
+  });
+}
+
+function submitReport() {
+  const nodeId  = document.getElementById('report-node-id').value;
+  const content = document.getElementById('report-content').value.trim();
+  if (!content) { toast('请填写汇报内容', 'error'); return; }
+  const user = DB.getCurrentUser();
+  DB.saveProgressReport({ nodeId, reporterId: user.id, content });
+  if (selectedStatus) {
+    const node = DB.getPatternNodes().find(n => n.id === nodeId);
+    if (node) DB.savePatternNode({ ...node, status: selectedStatus, actualDate: selectedStatus==='done'?today():node.actualDate });
+  }
+  closeModal('modal-report');
+  renderTasks();
+  toast('进度汇报已提交');
+}
+</script>
+</body>
+</html>
